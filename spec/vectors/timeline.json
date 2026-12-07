@@ -303,34 +303,41 @@
         { "minute": 600, "tenths": 170 }
       ]
     },
-    "midnight": {
+    "beirut": {
       "mon": [
         { "minute": 0, "tenths": 200 },
-        { "minute": 720, "tenths": 180 }
+        { "minute": 720, "tenths": 180 },
+        { "minute": 1410, "tenths": 190 }
       ],
       "tue": [
         { "minute": 0, "tenths": 200 },
-        { "minute": 720, "tenths": 180 }
+        { "minute": 720, "tenths": 180 },
+        { "minute": 1410, "tenths": 190 }
       ],
       "wed": [
         { "minute": 0, "tenths": 200 },
-        { "minute": 720, "tenths": 180 }
+        { "minute": 720, "tenths": 180 },
+        { "minute": 1410, "tenths": 190 }
       ],
       "thu": [
         { "minute": 0, "tenths": 200 },
-        { "minute": 720, "tenths": 180 }
+        { "minute": 720, "tenths": 180 },
+        { "minute": 1410, "tenths": 190 }
       ],
       "fri": [
         { "minute": 0, "tenths": 200 },
-        { "minute": 720, "tenths": 180 }
+        { "minute": 720, "tenths": 180 },
+        { "minute": 1410, "tenths": 190 }
       ],
       "sat": [
         { "minute": 0, "tenths": 200 },
-        { "minute": 720, "tenths": 180 }
+        { "minute": 720, "tenths": 180 },
+        { "minute": 1410, "tenths": 190 }
       ],
       "sun": [
         { "minute": 0, "tenths": 200 },
-        { "minute": 720, "tenths": 180 }
+        { "minute": 720, "tenths": 180 },
+        { "minute": 1410, "tenths": 190 }
       ]
     }
   },
@@ -546,67 +553,74 @@
       "expect": "2027-04-03T15:30:00Z"
     },
     {
-      "id": "havana-before-midnight-gap",
-      "tz": "America/Havana",
-      "date": "2027-03-13",
-      "minute": 1439,
-      "expect": "2027-03-14T04:59:00Z"
-    },
-    {
-      "id": "havana-midnight-in-gap",
-      "tz": "America/Havana",
-      "date": "2027-03-14",
-      "minute": 0,
-      "expect": "2027-03-14T05:00:00Z"
-    },
-    {
-      "id": "havana-gap-last-minute",
-      "tz": "America/Havana",
-      "date": "2027-03-14",
-      "minute": 59,
-      "expect": "2027-03-14T05:00:00Z"
-    },
-    {
-      "id": "havana-gap-end",
-      "tz": "America/Havana",
-      "date": "2027-03-14",
-      "minute": 60,
-      "expect": "2027-03-14T05:00:00Z"
-    },
-    {
-      "id": "havana-after-gap",
-      "tz": "America/Havana",
-      "date": "2027-03-14",
-      "minute": 61,
-      "expect": "2027-03-14T05:01:00Z"
-    },
-    {
-      "id": "havana-midnight-fold-first",
-      "tz": "America/Havana",
-      "date": "2027-11-07",
-      "minute": 0,
-      "expect": "2027-11-07T04:00:00Z"
-    },
-    {
-      "id": "havana-fold-middle-first",
-      "tz": "America/Havana",
-      "date": "2027-11-07",
-      "minute": 30,
-      "expect": "2027-11-07T04:30:00Z"
-    },
-    {
-      "id": "havana-after-fold",
-      "tz": "America/Havana",
-      "date": "2027-11-07",
-      "minute": 60,
-      "expect": "2027-11-07T06:00:00Z"
-    },
-    {
       "id": "utc",
       "tz": "UTC",
       "date": "2027-03-28",
       "minute": 150,
       "expect": "2027-03-28T02:30:00Z"
+    },
+    {
+      "id": "beirut-before-midnight-gap",
+      "tz": "Asia/Beirut",
+      "date": "2027-03-27",
+      "minute": 1439,
+      "expect": "2027-03-27T21:59:00Z"
+    },
+    {
+      "id": "beirut-midnight-in-gap",
+      "tz": "Asia/Beirut",
+      "date": "2027-03-28",
+      "minute": 0,
+      "expect": "2027-03-27T22:00:00Z"
+    },
+    {
+      "id": "beirut-gap-last-minute",
+      "tz": "Asia/Beirut",
+      "date": "2027-03-28",
+      "minute": 59,
+      "expect": "2027-03-27T22:00:00Z"
+    },
+    {
+      "id": "beirut-gap-end",
+      "tz": "Asia/Beirut",
+      "date": "2027-03-28",
+      "minute": 60,
+      "expect": "2027-03-27T22:00:00Z"
+    },
+    {
+      "id": "beirut-after-gap",
+      "tz": "Asia/Beirut",
+      "date": "2027-03-28",
+      "minute": 61,
+      "expect": "2027-03-27T22:01:00Z"
+    },
+    {
+      "id": "beirut-before-fold",
+      "tz": "Asia/Beirut",
+      "date": "2027-10-30",
+      "minute": 1379,
+      "expect": "2027-10-30T19:59:00Z"
+    },
+    {
+      "id": "beirut-fold-start-first",
+      "tz": "Asia/Beirut",
+      "date": "2027-10-30",
+      "minute": 1380,
+      "expect": "2027-10-30T20:00:00Z"
+    },
+    {
+      "id": "beirut-fold-middle-first",
+      "tz": "Asia/Beirut",
+      "date": "2027-10-30",
+      "minute": 1410,
+      "expect": "2027-10-30T20:30:00Z"
+    },
+    {
+      "id": "beirut-midnight-after-fold",
+      "tz": "Asia/Beirut",
+      "date": "2027-10-31",
+      "minute": 0,
+      "expect": "2027-10-30T22:00:00Z"
     }
   ],
   "planned_value": [
@@ -863,38 +877,59 @@
       "expect": 200
     },
     {
-      "id": "havana-before-midnight-gap",
-      "week": "midnight",
-      "tz": "America/Havana",
-      "at": "2027-03-14T04:59:59Z",
+      "id": "beirut-before-late-point",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-03-27T21:29:59Z",
       "expect": 180
     },
     {
-      "id": "havana-midnight-gap-end",
-      "week": "midnight",
-      "tz": "America/Havana",
-      "at": "2027-03-14T05:00:00Z",
+      "id": "beirut-before-midnight-gap",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-03-27T21:59:59Z",
+      "expect": 190
+    },
+    {
+      "id": "beirut-midnight-gap-end",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-03-27T22:00:00Z",
       "expect": 200
     },
     {
-      "id": "havana-before-midnight-fold",
-      "week": "midnight",
-      "tz": "America/Havana",
-      "at": "2027-11-07T03:59:59Z",
+      "id": "beirut-fold-before-point",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-10-30T20:29:59Z",
       "expect": 180
     },
     {
-      "id": "havana-midnight-fold-first",
-      "week": "midnight",
-      "tz": "America/Havana",
-      "at": "2027-11-07T04:00:00Z",
-      "expect": 200
+      "id": "beirut-fold-first",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-10-30T20:30:00Z",
+      "expect": 190
     },
     {
-      "id": "havana-midnight-fold-second-pass",
-      "week": "midnight",
-      "tz": "America/Havana",
-      "at": "2027-11-07T05:30:00Z",
+      "id": "beirut-fold-second-pass-no-revert",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-10-30T21:15:00Z",
+      "expect": 190
+    },
+    {
+      "id": "beirut-fold-second-pass-later",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-10-30T21:45:00Z",
+      "expect": 190
+    },
+    {
+      "id": "beirut-midnight-after-fold",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-10-30T22:00:00Z",
       "expect": 200
     }
   ],
@@ -1114,23 +1149,33 @@
       }
     },
     {
-      "id": "havana-midnight-gap",
-      "week": "midnight",
-      "tz": "America/Havana",
-      "at": "2027-03-14T04:00:00Z",
+      "id": "beirut-midnight-gap",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-03-27T21:40:00Z",
       "expect": {
-        "at": "2027-03-14T05:00:00Z",
+        "at": "2027-03-27T22:00:00Z",
         "tenths": 200
       }
     },
     {
-      "id": "havana-from-fold-second-pass",
-      "week": "midnight",
-      "tz": "America/Havana",
-      "at": "2027-11-07T05:30:00Z",
+      "id": "beirut-fold-first-occurrence",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-10-30T20:00:00Z",
       "expect": {
-        "at": "2027-11-07T17:00:00Z",
-        "tenths": 180
+        "at": "2027-10-30T20:30:00Z",
+        "tenths": 190
+      }
+    },
+    {
+      "id": "beirut-from-second-pass-skips-repeat",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "at": "2027-10-30T21:15:00Z",
+      "expect": {
+        "at": "2027-10-30T22:00:00Z",
+        "tenths": 200
       }
     }
   ],
@@ -1274,6 +1319,30 @@
       "start": "2027-01-04T06:00:00Z",
       "end": "2027-01-04T05:00:00Z",
       "expect": []
+    },
+    {
+      "id": "beirut-fold-across-midnight",
+      "week": "beirut",
+      "tz": "Asia/Beirut",
+      "start": "2027-10-30T19:00:00Z",
+      "end": "2027-10-30T23:00:00Z",
+      "expect": [
+        {
+          "start": "2027-10-30T19:00:00Z",
+          "end": "2027-10-30T20:30:00Z",
+          "tenths": 180
+        },
+        {
+          "start": "2027-10-30T20:30:00Z",
+          "end": "2027-10-30T22:00:00Z",
+          "tenths": 190
+        },
+        {
+          "start": "2027-10-30T22:00:00Z",
+          "end": "2027-10-30T23:00:00Z",
+          "tenths": 200
+        }
+      ]
     }
   ]
 }

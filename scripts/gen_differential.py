@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import random
 from typing import Final
+import zoneinfo
 from zoneinfo import ZoneInfo
 
 from custom_components.termoplan.model.schedule import (
@@ -31,14 +32,20 @@ from custom_components.termoplan.model.zoned import local_to_utc, wall_time
 
 OUTPUT: Final = Path(__file__).resolve().parent.parent / "spec" / "vectors" / "differential.json"
 SEED: Final = 20270328
-# Zones whose rules have been stable for years, so that Python's and the browser's tz databases
-# agree. They cover hour and half-hour shifts, midnight transitions and both hemispheres.
+# Zones with identical rules for 2027-2029 in tzdata 2024a, 2025b and 2026f, so that Python's and
+# the browser's tz databases agree (America/Havana, America/Asuncion and Europe/Chisinau changed
+# and are excluded). They cover hour, half-hour and 45-minute offsets and shifts, transitions at
+# midnight and both hemispheres.
 ZONES: Final = (
     "UTC",
     "Europe/Warsaw",
     "Europe/London",
     "America/New_York",
-    "America/Havana",
+    "Asia/Beirut",
+    "America/Santiago",
+    "Africa/Cairo",
+    "Pacific/Chatham",
+    "America/St_Johns",
     "America/Sao_Paulo",
     "Australia/Sydney",
     "Australia/Lord_Howe",
@@ -54,7 +61,9 @@ NIGHT_SHARE: Final = 0.5
 
 
 def build() -> dict[str, object]:
-    """Return the vector file content."""
+    """Return the vector file content, computed with the pinned ``tzdata`` package."""
+    zoneinfo.reset_tzpath(to=())
+    ZoneInfo.clear_cache()
     rng = random.Random(SEED)  # noqa: S311 - reproducible test data, not security
     weeks = {f"w{i}": _random_week(rng) for i in range(WEEKS)}
     local: list[dict[str, object]] = []
