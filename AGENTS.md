@@ -25,6 +25,10 @@ beats speed.
 ## Python conventions (follow Home Assistant core)
 - Async only; never block the event loop. Database work goes through the recorder executor.
 - Typed everywhere; `mypy --strict` clean. No `Any` where a real type exists.
+- Schemas use `probatio` (Home Assistant's validation library since 2026.11), never `voluptuous`,
+  which core no longer depends on.
+- Devices belong to one config entry (HA 2026.12): look them up with
+  `async_get_device_by_identifier`, remove them with `async_remove_device`.
 - Small `try` blocks around the call that raises. No `str(err)` in translated exceptions.
 - Constants used by more than one module go in `const.py`.
 - Comments explain why, not what. No section-divider comments.

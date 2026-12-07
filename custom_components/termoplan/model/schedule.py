@@ -51,6 +51,9 @@ class Point:
     tenths: int
 
 
+type WeekJson = dict[str, list[dict[str, int]]]
+"""The JSON form of a week (``spec/schedule.schema.json``)."""
+
 type Day = tuple[Point, ...]
 """Points of one day: at least one, the first at minute 0, minutes strictly increasing."""
 
@@ -84,7 +87,7 @@ def parse_week(data: object) -> Week:
     return Week((mon, tue, wed, thu, fri, sat, sun))
 
 
-def dump_week(week: Week) -> dict[str, list[dict[str, int]]]:
+def dump_week(week: Week) -> WeekJson:
     """Serialise a week to its JSON form; ``parse_week`` reverses it exactly."""
     return {
         key: [{"minute": p.minute, "tenths": p.tenths} for p in day]

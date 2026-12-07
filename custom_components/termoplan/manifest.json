@@ -1,10 +1,19 @@
 {
   "domain": "termoplan",
   "name": "Termoplan",
-  "after_dependencies": ["climate", "recorder"],
-  "codeowners": ["@Nawo"],
-  "config_flow": false,
-  "dependencies": ["frontend", "http", "websocket_api"],
+  "after_dependencies": [
+    "climate",
+    "recorder"
+  ],
+  "codeowners": [
+    "@Nawo"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/Nawo/termoplan",
   "integration_type": "service",
   "iot_class": "calculated",

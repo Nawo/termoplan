@@ -1,1 +1,44 @@
-{}
+{
+  "config": {
+    "abort": {
+      "yaml_only": "Termoplan is configured in configuration.yaml. Add a termoplan: section and restart Home Assistant once; later changes apply with the termoplan.reload action."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "manual_override": { "name": "Manual override" }
+    },
+    "sensor": {
+      "planned_temperature": { "name": "Planned temperature" },
+      "next_temperature": { "name": "Next temperature" },
+      "next_change": { "name": "Next change" }
+    },
+    "switch": {
+      "control": { "name": "Control" }
+    }
+  },
+  "issues": {
+    "invalid_yaml": {
+      "title": "Termoplan configuration is invalid",
+      "description": "Reloading the termoplan: section of configuration.yaml failed, so the previous configuration is still in use.\n\n{error}\n\nFix the configuration and run the termoplan.reload action again."
+    },
+    "entity_missing": {
+      "title": "Room {room} refers to missing entities",
+      "description": "The room {room} in configuration.yaml refers to entities that do not exist: {entities}. Correct the entity IDs and run the termoplan.reload action."
+    },
+    "unit_mismatch": {
+      "title": "Termoplan needs degrees Celsius",
+      "description": "This version of Termoplan works in degrees Celsius only, but Home Assistant uses another temperature unit. Schedules are shown and stored in °C."
+    },
+    "control_not_available": {
+      "title": "Termoplan only observes in this version",
+      "description": "observation_only is set to false, but this version of Termoplan cannot control devices yet. It records what it would do in the event log instead."
+    }
+  },
+  "services": {
+    "reload": {
+      "name": "Reload",
+      "description": "Applies the termoplan: section of configuration.yaml without restarting Home Assistant."
+    }
+  }
+}

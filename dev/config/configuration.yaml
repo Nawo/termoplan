@@ -1,5 +1,5 @@
-# Development instance: three virtual rooms driven by generic_thermostat. A dedicated simulator
-# integration with realistic (and misbehaving) TRVs replaces the input helpers in milestone M2.
+# Development instance: three virtual rooms driven by generic_thermostat. A simulator with
+# realistic (and misbehaving) TRVs arrives with control in milestone M5, where it is needed.
 default_config:
 
 logger:
@@ -96,3 +96,23 @@ climate:
     target_temp_step: 0.5
 
 termoplan:
+  observation_only: true
+  rooms:
+    salon:
+      name: Salon
+      climate: climate.salon_glowica
+      temperature: sensor.salon_temperatura
+      heating: input_boolean.salon_heater
+      color: orange
+    sypialnia:
+      name: Sypialnia
+      climate: climate.sypialnia_glowica
+      temperature: sensor.sypialnia_temperatura
+      heating: input_boolean.sypialnia_heater
+      color: indigo
+    lazienka:
+      name: Łazienka
+      climate: climate.lazienka_podlogowka
+      temperature: sensor.lazienka_temperatura
+      heating: input_boolean.lazienka_heater
+      color: teal

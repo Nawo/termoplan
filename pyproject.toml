@@ -74,13 +74,23 @@ explicit_package_bases = true
 mypy_path = "."
 packages = ["custom_components.termoplan", "tests", "scripts"]
 
+[[tool.mypy.overrides]]
+# The official test harness ships without type information.
+module = "pytest_homeassistant.*"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "--strict-markers --strict-config -p no:cacheprovider"
 xfail_strict = true
-filterwarnings = ["error::RuntimeWarning"]
+filterwarnings = [
+  "error::RuntimeWarning",
+  # Deprecations raised from our own code fail the build; those inside core are not ours to fix.
+  "error::DeprecationWarning:custom_components.*",
+  "error::PendingDeprecationWarning:custom_components.*",
+]
 
 [tool.coverage.run]
 branch = true

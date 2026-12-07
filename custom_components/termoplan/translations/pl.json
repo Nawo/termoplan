@@ -1,1 +1,44 @@
-{}
+{
+  "config": {
+    "abort": {
+      "yaml_only": "Termoplan konfiguruje się w pliku configuration.yaml. Dodaj sekcję termoplan: i jeden raz uruchom ponownie Home Assistant; późniejsze zmiany wczytuje akcja termoplan.reload."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "manual_override": { "name": "Ręczna zmiana" }
+    },
+    "sensor": {
+      "planned_temperature": { "name": "Temperatura wg planu" },
+      "next_temperature": { "name": "Następna temperatura" },
+      "next_change": { "name": "Następna zmiana" }
+    },
+    "switch": {
+      "control": { "name": "Sterowanie" }
+    }
+  },
+  "issues": {
+    "invalid_yaml": {
+      "title": "Konfiguracja Termoplanu jest błędna",
+      "description": "Nie udało się wczytać sekcji termoplan: z pliku configuration.yaml, więc nadal działa poprzednia konfiguracja.\n\n{error}\n\nPopraw konfigurację i ponownie uruchom akcję termoplan.reload."
+    },
+    "entity_missing": {
+      "title": "Pomieszczenie {room} wskazuje nieistniejące encje",
+      "description": "Pomieszczenie {room} w configuration.yaml wskazuje encje, których nie ma: {entities}. Popraw identyfikatory encji i uruchom akcję termoplan.reload."
+    },
+    "unit_mismatch": {
+      "title": "Termoplan wymaga stopni Celsjusza",
+      "description": "Ta wersja Termoplanu działa wyłącznie w stopniach Celsjusza, a Home Assistant używa innej jednostki temperatury. Harmonogramy są pokazywane i zapisywane w °C."
+    },
+    "control_not_available": {
+      "title": "Ta wersja Termoplanu tylko obserwuje",
+      "description": "Ustawiono observation_only: false, ale ta wersja Termoplanu nie potrafi jeszcze sterować urządzeniami. Zamiast tego zapisuje w dzienniku zdarzeń, co by zrobiła."
+    }
+  },
+  "services": {
+    "reload": {
+      "name": "Wczytaj ponownie",
+      "description": "Wczytuje sekcję termoplan: z pliku configuration.yaml bez ponownego uruchamiania Home Assistanta."
+    }
+  }
+}
