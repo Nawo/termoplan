@@ -508,23 +508,34 @@ describe("states", () => {
 });
 
 describe("layout", () => {
-  /** Boxes of rendered elements; zero-sized ones (hidden) are ignored. */
-  function boxes(elements: Iterable<Element>): DOMRect[] {
-    return [...elements]
-      .map((e) => e.getBoundingClientRect())
-      .filter((r) => r.width > 0 && r.height > 0);
+  interface Named {
+    name: string;
+    rect: DOMRect;
   }
-  function overlapping(rects: DOMRect[]): [DOMRect, DOMRect][] {
-    const pairs: [DOMRect, DOMRect][] = [];
-    rects.forEach((a, i) => {
-      for (const b of rects.slice(i + 1)) {
+
+  /** Boxes of rendered elements, named for failure messages; hidden (zero-sized) ones are skipped. */
+  function boxes(elements: Iterable<Element>): Named[] {
+    return [...elements]
+      .map((e) => ({
+        name: `${e.tagName.toLowerCase()}.${e.getAttribute("class") ?? ""} "${(e.textContent ?? "").trim().slice(0, 12)}"`,
+        rect: e.getBoundingClientRect(),
+      }))
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0);
+  }
+
+  function overlapping(items: Named[]): string[] {
+    const pairs: string[] = [];
+    items.forEach((a, i) => {
+      for (const b of items.slice(i + 1)) {
+        const r = a.rect;
+        const q = b.rect;
         if (
-          a.left < b.right - 0.5 &&
-          a.right > b.left + 0.5 &&
-          a.top < b.bottom - 0.5 &&
-          a.bottom > b.top + 0.5
+          r.left < q.right - 0.5 &&
+          r.right > q.left + 0.5 &&
+          r.top < q.bottom - 0.5 &&
+          r.bottom > q.top + 0.5
         ) {
-          pairs.push([a, b]);
+          pairs.push(`${a.name} × ${b.name}`);
         }
       }
     });
@@ -563,12 +574,10 @@ describe("layout", () => {
         expect(overlapping(boxes(row.querySelectorAll("input, button, .sw")))).toEqual([]);
       }
       const cardBox = card.getBoundingClientRect();
-      for (const element of root.querySelectorAll(".card-in *")) {
-        const r = element.getBoundingClientRect();
-        if (r.width > 0) {
-          expect(r.right).toBeLessThanOrEqual(cardBox.right + 0.5);
-        }
-      }
+      const overflowing = boxes(root.querySelectorAll(".card-in *"))
+        .filter(({ rect }) => rect.right > cardBox.right + 0.5)
+        .map(({ name }) => name);
+      expect(overflowing).toEqual([]);
       expect(overlapping(boxes(root.querySelectorAll(".rbtn")))).toEqual([]);
     });
   }

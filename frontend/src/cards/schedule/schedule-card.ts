@@ -418,6 +418,7 @@ export class ScheduleCard extends LitElement {
                 style=${styleMap({ background: temperatureColor(point.tenths) })}
               ></span>
               <input
+                class="t"
                 type="time"
                 step="60"
                 .value=${live(timeInputValue(point.minute))}
@@ -1020,6 +1021,24 @@ export class ScheduleCard extends LitElement {
         }
         .status .big {
           font-size: 21px;
+        }
+      }
+      /* Very narrow cards (and 12-hour clocks, "06:00 AM"): the value goes to a second line. */
+      @container (max-width: 359px) {
+        .prow {
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-areas: "time del" "num num";
+          row-gap: 6px;
+        }
+        .prow .t {
+          grid-area: time;
+          width: 100%;
+        }
+        .prow .num {
+          grid-area: num;
+        }
+        .prow .del {
+          grid-area: del;
         }
       }
     `,
