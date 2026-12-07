@@ -46,7 +46,9 @@ export default defineConfig(({ mode }) => ({
             headless: true,
             // en-US is the widest case for native time inputs ("06:00 AM"); fixing the locale
             // also makes results independent of the machine.
-            provider: playwright({ contextOptions: { locale: "en-US", timezoneId: "Europe/Warsaw" } }),
+            provider: playwright({
+              contextOptions: { locale: "en-US", timezoneId: "Europe/Warsaw" },
+            }),
             instances: [{ browser: "chromium" }],
           },
         },

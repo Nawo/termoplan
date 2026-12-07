@@ -517,7 +517,7 @@ describe("layout", () => {
   function boxes(elements: Iterable<Element>): Named[] {
     return [...elements]
       .map((e) => ({
-        name: `${e.tagName.toLowerCase()}.${e.getAttribute("class") ?? ""} "${(e.textContent ?? "").trim().slice(0, 12)}"`,
+        name: `${e.tagName.toLowerCase()}.${e.getAttribute("class") ?? ""} "${e.textContent.trim().slice(0, 12)}"`,
         rect: e.getBoundingClientRect(),
       }))
       .filter(({ rect }) => rect.width > 0 && rect.height > 0);
