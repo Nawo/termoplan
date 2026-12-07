@@ -9,9 +9,12 @@ beats speed.
 - `make check` must be green before anything is called done (ruff, ruff format, mypy --strict,
   pytest with coverage, tsc, eslint, prettier, vitest, build). Report the actual output.
 - The UX spec is `docs/mockup/termoplan.html`. Deviations need a reason in an ADR (`docs/adr/`).
-- Schedule semantics live in `spec/`. Python (`custom_components/termoplan/model/`) and TypeScript
-  (`frontend/src/core/`) must both pass every vector in `spec/vectors/`. Change the spec first,
-  then both implementations.
+- Schedule semantics live in `spec/schedule.md` (ADR 0002). Python
+  (`custom_components/termoplan/model/`) and TypeScript (`frontend/src/core/`) must both pass every
+  vector in `spec/vectors/`. Change the spec and the hand-derived vectors first, then both
+  implementations, then regenerate `differential.json` with `make vectors` (never edit it by hand).
+- `model/` and `core/` keep 100 % branch coverage. After touching them run `make test-thorough`
+  (property tests with 5000 examples each).
 - `model/` and `frontend/src/core/` are pure: no Home Assistant, DOM or Lit imports (enforced by
   lint). Put all logic that can be pure there and test it exhaustively.
 - Nothing may send commands to devices unless the global `observation_only` option is off **and**

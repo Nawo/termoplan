@@ -1,0 +1,1856 @@
+{
+  "valid": [
+    {
+      "id": "minimal",
+      "input": {
+        "mon": [{ "minute": 0, "tenths": 200 }],
+        "tue": [{ "minute": 0, "tenths": 200 }],
+        "wed": [{ "minute": 0, "tenths": 200 }],
+        "thu": [{ "minute": 0, "tenths": 200 }],
+        "fri": [{ "minute": 0, "tenths": 200 }],
+        "sat": [{ "minute": 0, "tenths": 200 }],
+        "sun": [{ "minute": 0, "tenths": 200 }]
+      }
+    },
+    {
+      "id": "typical",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      }
+    },
+    {
+      "id": "integral-floats",
+      "input": {
+        "mon": [
+          { "minute": 0.0, "tenths": 180.0 },
+          { "minute": 360.0, "tenths": 210 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      }
+    },
+    {
+      "id": "max-points-and-bounds",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 350 },
+          { "minute": 30, "tenths": 40 },
+          { "minute": 60, "tenths": 350 },
+          { "minute": 90, "tenths": 40 },
+          { "minute": 120, "tenths": 350 },
+          { "minute": 150, "tenths": 40 },
+          { "minute": 180, "tenths": 350 },
+          { "minute": 210, "tenths": 40 },
+          { "minute": 240, "tenths": 350 },
+          { "minute": 270, "tenths": 40 },
+          { "minute": 300, "tenths": 350 },
+          { "minute": 330, "tenths": 40 },
+          { "minute": 360, "tenths": 350 },
+          { "minute": 390, "tenths": 40 },
+          { "minute": 420, "tenths": 350 },
+          { "minute": 450, "tenths": 40 },
+          { "minute": 480, "tenths": 350 },
+          { "minute": 510, "tenths": 40 },
+          { "minute": 540, "tenths": 350 },
+          { "minute": 570, "tenths": 40 },
+          { "minute": 600, "tenths": 350 },
+          { "minute": 630, "tenths": 40 },
+          { "minute": 660, "tenths": 350 },
+          { "minute": 690, "tenths": 40 },
+          { "minute": 720, "tenths": 350 },
+          { "minute": 750, "tenths": 40 },
+          { "minute": 780, "tenths": 350 },
+          { "minute": 810, "tenths": 40 },
+          { "minute": 840, "tenths": 350 },
+          { "minute": 870, "tenths": 40 },
+          { "minute": 900, "tenths": 350 },
+          { "minute": 930, "tenths": 40 },
+          { "minute": 960, "tenths": 350 },
+          { "minute": 990, "tenths": 40 },
+          { "minute": 1020, "tenths": 350 },
+          { "minute": 1050, "tenths": 40 },
+          { "minute": 1080, "tenths": 350 },
+          { "minute": 1110, "tenths": 40 },
+          { "minute": 1140, "tenths": 350 },
+          { "minute": 1170, "tenths": 40 },
+          { "minute": 1200, "tenths": 350 },
+          { "minute": 1230, "tenths": 40 },
+          { "minute": 1260, "tenths": 350 },
+          { "minute": 1290, "tenths": 40 },
+          { "minute": 1320, "tenths": 350 },
+          { "minute": 1350, "tenths": 40 },
+          { "minute": 1380, "tenths": 350 },
+          { "minute": 1410, "tenths": 40 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      }
+    },
+    {
+      "id": "last-minute",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 1439, "tenths": 200 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      }
+    },
+    {
+      "id": "equal-consecutive-values",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 200 },
+          { "minute": 600, "tenths": 200 },
+          { "minute": 700, "tenths": 200 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      }
+    },
+    {
+      "id": "key-order-irrelevant",
+      "input": {
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "id": "array",
+      "input": [],
+      "expect": {
+        "code": "not_object",
+        "path": ""
+      }
+    },
+    {
+      "id": "null",
+      "input": null,
+      "expect": {
+        "code": "not_object",
+        "path": ""
+      }
+    },
+    {
+      "id": "string",
+      "input": "mon",
+      "expect": {
+        "code": "not_object",
+        "path": ""
+      }
+    },
+    {
+      "id": "missing-sunday",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "missing_day",
+        "path": "/sun"
+      }
+    },
+    {
+      "id": "unknown-key",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "holiday": [{ "minute": 0, "tenths": 200 }]
+      },
+      "expect": {
+        "code": "unknown_key",
+        "path": "/holiday"
+      }
+    },
+    {
+      "id": "unknown-key-pointer-escaping",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "a/b~c": [{ "minute": 0, "tenths": 200 }]
+      },
+      "expect": {
+        "code": "unknown_key",
+        "path": "/a~1b~0c"
+      }
+    },
+    {
+      "id": "wrong-case-key",
+      "input": {
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "Mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "missing_day",
+        "path": "/mon"
+      }
+    },
+    {
+      "id": "day-object",
+      "input": {
+        "mon": {
+          "0": 200
+        },
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "day_not_list",
+        "path": "/mon"
+      }
+    },
+    {
+      "id": "day-null",
+      "input": {
+        "mon": null,
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "day_not_list",
+        "path": "/mon"
+      }
+    },
+    {
+      "id": "empty-day",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "empty_day",
+        "path": "/tue"
+      }
+    },
+    {
+      "id": "too-many-points",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 200 },
+          { "minute": 20, "tenths": 200 },
+          { "minute": 40, "tenths": 200 },
+          { "minute": 60, "tenths": 200 },
+          { "minute": 80, "tenths": 200 },
+          { "minute": 100, "tenths": 200 },
+          { "minute": 120, "tenths": 200 },
+          { "minute": 140, "tenths": 200 },
+          { "minute": 160, "tenths": 200 },
+          { "minute": 180, "tenths": 200 },
+          { "minute": 200, "tenths": 200 },
+          { "minute": 220, "tenths": 200 },
+          { "minute": 240, "tenths": 200 },
+          { "minute": 260, "tenths": 200 },
+          { "minute": 280, "tenths": 200 },
+          { "minute": 300, "tenths": 200 },
+          { "minute": 320, "tenths": 200 },
+          { "minute": 340, "tenths": 200 },
+          { "minute": 360, "tenths": 200 },
+          { "minute": 380, "tenths": 200 },
+          { "minute": 400, "tenths": 200 },
+          { "minute": 420, "tenths": 200 },
+          { "minute": 440, "tenths": 200 },
+          { "minute": 460, "tenths": 200 },
+          { "minute": 480, "tenths": 200 },
+          { "minute": 500, "tenths": 200 },
+          { "minute": 520, "tenths": 200 },
+          { "minute": 540, "tenths": 200 },
+          { "minute": 560, "tenths": 200 },
+          { "minute": 580, "tenths": 200 },
+          { "minute": 600, "tenths": 200 },
+          { "minute": 620, "tenths": 200 },
+          { "minute": 640, "tenths": 200 },
+          { "minute": 660, "tenths": 200 },
+          { "minute": 680, "tenths": 200 },
+          { "minute": 700, "tenths": 200 },
+          { "minute": 720, "tenths": 200 },
+          { "minute": 740, "tenths": 200 },
+          { "minute": 760, "tenths": 200 },
+          { "minute": 780, "tenths": 200 },
+          { "minute": 800, "tenths": 200 },
+          { "minute": 820, "tenths": 200 },
+          { "minute": 840, "tenths": 200 },
+          { "minute": 860, "tenths": 200 },
+          { "minute": 880, "tenths": 200 },
+          { "minute": 900, "tenths": 200 },
+          { "minute": 920, "tenths": 200 },
+          { "minute": 940, "tenths": 200 },
+          { "minute": 960, "tenths": 200 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "too_many_points",
+        "path": "/wed"
+      }
+    },
+    {
+      "id": "point-number",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [{ "minute": 0, "tenths": 200 }, 5],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "point_not_object",
+        "path": "/thu/1"
+      }
+    },
+    {
+      "id": "point-array",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [[0, 200]],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "point_not_object",
+        "path": "/thu/0"
+      }
+    },
+    {
+      "id": "point-missing-tenths",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          {
+            "minute": 0
+          }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "bad_point_keys",
+        "path": "/fri/0"
+      }
+    },
+    {
+      "id": "point-extra-key",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 200 },
+          {
+            "minute": 60,
+            "tenths": 200,
+            "note": "x"
+          }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "bad_point_keys",
+        "path": "/fri/1"
+      }
+    },
+    {
+      "id": "minute-fraction",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 200 },
+          { "minute": 360.5, "tenths": 210 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "minute_not_integer",
+        "path": "/sat/1/minute"
+      }
+    },
+    {
+      "id": "minute-string",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 200 },
+          { "minute": "360", "tenths": 210 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "minute_not_integer",
+        "path": "/sat/1/minute"
+      }
+    },
+    {
+      "id": "minute-boolean",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 200 },
+          { "minute": true, "tenths": 210 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "minute_not_integer",
+        "path": "/sat/1/minute"
+      }
+    },
+    {
+      "id": "minute-null",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [{ "minute": null, "tenths": 200 }],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "minute_not_integer",
+        "path": "/sat/0/minute"
+      }
+    },
+    {
+      "id": "minute-1440",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 200 },
+          { "minute": 1440, "tenths": 210 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "minute_out_of_range",
+        "path": "/sat/1/minute"
+      }
+    },
+    {
+      "id": "minute-negative",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [{ "minute": -1, "tenths": 200 }],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "minute_out_of_range",
+        "path": "/sat/0/minute"
+      }
+    },
+    {
+      "id": "minute-huge",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 200 },
+          { "minute": 1e20, "tenths": 210 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "minute_out_of_range",
+        "path": "/sat/1/minute"
+      }
+    },
+    {
+      "id": "tenths-fraction",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [{ "minute": 0, "tenths": 21.5 }]
+      },
+      "expect": {
+        "code": "tenths_not_integer",
+        "path": "/sun/0/tenths"
+      }
+    },
+    {
+      "id": "tenths-boolean",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [{ "minute": 0, "tenths": false }]
+      },
+      "expect": {
+        "code": "tenths_not_integer",
+        "path": "/sun/0/tenths"
+      }
+    },
+    {
+      "id": "tenths-string",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [{ "minute": 0, "tenths": "210" }]
+      },
+      "expect": {
+        "code": "tenths_not_integer",
+        "path": "/sun/0/tenths"
+      }
+    },
+    {
+      "id": "tenths-below",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [{ "minute": 0, "tenths": 39 }]
+      },
+      "expect": {
+        "code": "tenths_out_of_range",
+        "path": "/sun/0/tenths"
+      }
+    },
+    {
+      "id": "tenths-above",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 200 },
+          { "minute": 60, "tenths": 351 }
+        ]
+      },
+      "expect": {
+        "code": "tenths_out_of_range",
+        "path": "/sun/1/tenths"
+      }
+    },
+    {
+      "id": "first-not-midnight",
+      "input": {
+        "mon": [{ "minute": 60, "tenths": 200 }],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "first_not_midnight",
+        "path": "/mon/0/minute"
+      }
+    },
+    {
+      "id": "duplicate-minute",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 360, "tenths": 200 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "not_increasing",
+        "path": "/mon/2/minute"
+      }
+    },
+    {
+      "id": "decreasing",
+      "input": {
+        "mon": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 600, "tenths": 210 },
+          { "minute": 300, "tenths": 200 }
+        ],
+        "tue": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "wed": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "thu": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "fri": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 360, "tenths": 210 },
+          { "minute": 480, "tenths": 170 },
+          { "minute": 960, "tenths": 210 },
+          { "minute": 1320, "tenths": 180 }
+        ],
+        "sat": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ],
+        "sun": [
+          { "minute": 0, "tenths": 180 },
+          { "minute": 480, "tenths": 210 },
+          { "minute": 1380, "tenths": 180 }
+        ]
+      },
+      "expect": {
+        "code": "not_increasing",
+        "path": "/mon/2/minute"
+      }
+    }
+  ],
+  "value_at": {
+    "day": [
+      { "minute": 0, "tenths": 180 },
+      { "minute": 360, "tenths": 210 },
+      { "minute": 1320, "tenths": 170 }
+    ],
+    "cases": [
+      {
+        "id": "midnight",
+        "minute": 0,
+        "expect": 180
+      },
+      {
+        "id": "before-first-change",
+        "minute": 359,
+        "expect": 180
+      },
+      {
+        "id": "at-change",
+        "minute": 360,
+        "expect": 210
+      },
+      {
+        "id": "between",
+        "minute": 700,
+        "expect": 210
+      },
+      {
+        "id": "at-last",
+        "minute": 1320,
+        "expect": 170
+      },
+      {
+        "id": "last-minute",
+        "minute": 1439,
+        "expect": 170
+      }
+    ],
+    "errors": [
+      {
+        "id": "minute-1440",
+        "minute": 1440
+      },
+      {
+        "id": "minute-negative",
+        "minute": -1
+      }
+    ]
+  }
+}

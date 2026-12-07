@@ -19,6 +19,8 @@ dev = [
   "hypothesis==6.170.17",
   "mypy==2.4.1",
   "ruff==0.17.6",
+  "jsonschema==4.26.0",
+  "types-jsonschema==4.26.0.20261006",
 ]
 
 [tool.uv]

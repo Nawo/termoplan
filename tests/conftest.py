@@ -1,8 +1,10 @@
-"""Shared fixtures for Termoplan tests."""
+"""Shared test configuration."""
 
-import pytest
+import os
 
+from hypothesis import settings
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Let Home Assistant load integrations from ``custom_components``."""
+# ``thorough`` runs far more examples; use it before releases and after touching the model:
+# HYPOTHESIS_PROFILE=thorough uv run pytest tests/model
+settings.register_profile("thorough", max_examples=5000, deadline=None)
+settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))

@@ -26,5 +26,12 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     include: ["src/**/*.test.ts", "test/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/core/**/*.ts"],
+      exclude: ["src/**/*.test.ts"],
+      // The pure core mirrors the Python model, which is held to full branch coverage too.
+      thresholds: { 100: true },
+    },
   },
 }));

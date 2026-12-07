@@ -1,0 +1,1279 @@
+{
+  "weeks": {
+    "basic": {
+      "mon": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 360, "tenths": 210 },
+        { "minute": 480, "tenths": 170 },
+        { "minute": 960, "tenths": 210 },
+        { "minute": 1320, "tenths": 180 }
+      ],
+      "tue": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 360, "tenths": 210 },
+        { "minute": 480, "tenths": 170 },
+        { "minute": 960, "tenths": 210 },
+        { "minute": 1320, "tenths": 180 }
+      ],
+      "wed": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 360, "tenths": 210 },
+        { "minute": 480, "tenths": 170 },
+        { "minute": 960, "tenths": 210 },
+        { "minute": 1320, "tenths": 180 }
+      ],
+      "thu": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 360, "tenths": 210 },
+        { "minute": 480, "tenths": 170 },
+        { "minute": 960, "tenths": 210 },
+        { "minute": 1320, "tenths": 180 }
+      ],
+      "fri": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 360, "tenths": 210 },
+        { "minute": 480, "tenths": 170 },
+        { "minute": 960, "tenths": 210 },
+        { "minute": 1320, "tenths": 180 }
+      ],
+      "sat": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 480, "tenths": 210 },
+        { "minute": 1380, "tenths": 180 }
+      ],
+      "sun": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 480, "tenths": 210 },
+        { "minute": 1380, "tenths": 180 }
+      ]
+    },
+    "flat": {
+      "mon": [{ "minute": 0, "tenths": 200 }],
+      "tue": [{ "minute": 0, "tenths": 200 }],
+      "wed": [{ "minute": 0, "tenths": 200 }],
+      "thu": [{ "minute": 0, "tenths": 200 }],
+      "fri": [{ "minute": 0, "tenths": 200 }],
+      "sat": [{ "minute": 0, "tenths": 200 }],
+      "sun": [{ "minute": 0, "tenths": 200 }]
+    },
+    "flat_redundant": {
+      "mon": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 600, "tenths": 200 }
+      ],
+      "tue": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 600, "tenths": 200 }
+      ],
+      "wed": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 600, "tenths": 200 }
+      ],
+      "thu": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 600, "tenths": 200 }
+      ],
+      "fri": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 600, "tenths": 200 }
+      ],
+      "sat": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 600, "tenths": 200 }
+      ],
+      "sun": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 600, "tenths": 200 }
+      ]
+    },
+    "monday_only": {
+      "mon": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 600, "tenths": 210 }
+      ],
+      "tue": [{ "minute": 0, "tenths": 210 }],
+      "wed": [{ "minute": 0, "tenths": 210 }],
+      "thu": [{ "minute": 0, "tenths": 210 }],
+      "fri": [{ "minute": 0, "tenths": 210 }],
+      "sat": [{ "minute": 0, "tenths": 210 }],
+      "sun": [{ "minute": 0, "tenths": 210 }]
+    },
+    "gap": {
+      "mon": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 240, "tenths": 220 }
+      ],
+      "tue": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 240, "tenths": 220 }
+      ],
+      "wed": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 240, "tenths": 220 }
+      ],
+      "thu": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 240, "tenths": 220 }
+      ],
+      "fri": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 240, "tenths": 220 }
+      ],
+      "sat": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 240, "tenths": 220 }
+      ],
+      "sun": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 240, "tenths": 220 }
+      ]
+    },
+    "gap_collide": {
+      "mon": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 180, "tenths": 220 }
+      ],
+      "tue": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 180, "tenths": 220 }
+      ],
+      "wed": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 180, "tenths": 220 }
+      ],
+      "thu": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 180, "tenths": 220 }
+      ],
+      "fri": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 180, "tenths": 220 }
+      ],
+      "sat": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 180, "tenths": 220 }
+      ],
+      "sun": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 180, "tenths": 220 }
+      ]
+    },
+    "sunday_window": {
+      "mon": [{ "minute": 0, "tenths": 180 }],
+      "tue": [{ "minute": 0, "tenths": 180 }],
+      "wed": [{ "minute": 0, "tenths": 180 }],
+      "thu": [{ "minute": 0, "tenths": 180 }],
+      "fri": [{ "minute": 0, "tenths": 180 }],
+      "sat": [{ "minute": 0, "tenths": 180 }],
+      "sun": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 200 },
+        { "minute": 170, "tenths": 180 }
+      ]
+    },
+    "fold": {
+      "mon": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 210 },
+        { "minute": 300, "tenths": 190 }
+      ],
+      "tue": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 210 },
+        { "minute": 300, "tenths": 190 }
+      ],
+      "wed": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 210 },
+        { "minute": 300, "tenths": 190 }
+      ],
+      "thu": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 210 },
+        { "minute": 300, "tenths": 190 }
+      ],
+      "fri": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 210 },
+        { "minute": 300, "tenths": 190 }
+      ],
+      "sat": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 210 },
+        { "minute": 300, "tenths": 190 }
+      ],
+      "sun": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 150, "tenths": 210 },
+        { "minute": 300, "tenths": 190 }
+      ]
+    },
+    "fold_ny": {
+      "mon": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 90, "tenths": 210 },
+        { "minute": 360, "tenths": 190 }
+      ],
+      "tue": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 90, "tenths": 210 },
+        { "minute": 360, "tenths": 190 }
+      ],
+      "wed": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 90, "tenths": 210 },
+        { "minute": 360, "tenths": 190 }
+      ],
+      "thu": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 90, "tenths": 210 },
+        { "minute": 360, "tenths": 190 }
+      ],
+      "fri": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 90, "tenths": 210 },
+        { "minute": 360, "tenths": 190 }
+      ],
+      "sat": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 90, "tenths": 210 },
+        { "minute": 360, "tenths": 190 }
+      ],
+      "sun": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 90, "tenths": 210 },
+        { "minute": 360, "tenths": 190 }
+      ]
+    },
+    "lord_howe": {
+      "mon": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 105, "tenths": 190 },
+        { "minute": 135, "tenths": 200 },
+        { "minute": 600, "tenths": 170 }
+      ],
+      "tue": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 105, "tenths": 190 },
+        { "minute": 135, "tenths": 200 },
+        { "minute": 600, "tenths": 170 }
+      ],
+      "wed": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 105, "tenths": 190 },
+        { "minute": 135, "tenths": 200 },
+        { "minute": 600, "tenths": 170 }
+      ],
+      "thu": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 105, "tenths": 190 },
+        { "minute": 135, "tenths": 200 },
+        { "minute": 600, "tenths": 170 }
+      ],
+      "fri": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 105, "tenths": 190 },
+        { "minute": 135, "tenths": 200 },
+        { "minute": 600, "tenths": 170 }
+      ],
+      "sat": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 105, "tenths": 190 },
+        { "minute": 135, "tenths": 200 },
+        { "minute": 600, "tenths": 170 }
+      ],
+      "sun": [
+        { "minute": 0, "tenths": 180 },
+        { "minute": 105, "tenths": 190 },
+        { "minute": 135, "tenths": 200 },
+        { "minute": 600, "tenths": 170 }
+      ]
+    },
+    "midnight": {
+      "mon": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 720, "tenths": 180 }
+      ],
+      "tue": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 720, "tenths": 180 }
+      ],
+      "wed": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 720, "tenths": 180 }
+      ],
+      "thu": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 720, "tenths": 180 }
+      ],
+      "fri": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 720, "tenths": 180 }
+      ],
+      "sat": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 720, "tenths": 180 }
+      ],
+      "sun": [
+        { "minute": 0, "tenths": 200 },
+        { "minute": 720, "tenths": 180 }
+      ]
+    }
+  },
+  "local_to_utc": [
+    {
+      "id": "warsaw-winter",
+      "tz": "Europe/Warsaw",
+      "date": "2027-01-04",
+      "minute": 360,
+      "expect": "2027-01-04T05:00:00Z"
+    },
+    {
+      "id": "warsaw-summer",
+      "tz": "Europe/Warsaw",
+      "date": "2027-07-05",
+      "minute": 360,
+      "expect": "2027-07-05T04:00:00Z"
+    },
+    {
+      "id": "warsaw-midnight-before-gap",
+      "tz": "Europe/Warsaw",
+      "date": "2027-03-28",
+      "minute": 0,
+      "expect": "2027-03-27T23:00:00Z"
+    },
+    {
+      "id": "warsaw-last-minute-before-gap",
+      "tz": "Europe/Warsaw",
+      "date": "2027-03-28",
+      "minute": 119,
+      "expect": "2027-03-28T00:59:00Z"
+    },
+    {
+      "id": "warsaw-gap-start",
+      "tz": "Europe/Warsaw",
+      "date": "2027-03-28",
+      "minute": 120,
+      "expect": "2027-03-28T01:00:00Z"
+    },
+    {
+      "id": "warsaw-gap-middle",
+      "tz": "Europe/Warsaw",
+      "date": "2027-03-28",
+      "minute": 150,
+      "expect": "2027-03-28T01:00:00Z"
+    },
+    {
+      "id": "warsaw-gap-last-minute",
+      "tz": "Europe/Warsaw",
+      "date": "2027-03-28",
+      "minute": 179,
+      "expect": "2027-03-28T01:00:00Z"
+    },
+    {
+      "id": "warsaw-gap-end",
+      "tz": "Europe/Warsaw",
+      "date": "2027-03-28",
+      "minute": 180,
+      "expect": "2027-03-28T01:00:00Z"
+    },
+    {
+      "id": "warsaw-after-gap",
+      "tz": "Europe/Warsaw",
+      "date": "2027-03-28",
+      "minute": 181,
+      "expect": "2027-03-28T01:01:00Z"
+    },
+    {
+      "id": "warsaw-midnight-before-fold",
+      "tz": "Europe/Warsaw",
+      "date": "2027-10-31",
+      "minute": 0,
+      "expect": "2027-10-30T22:00:00Z"
+    },
+    {
+      "id": "warsaw-before-fold",
+      "tz": "Europe/Warsaw",
+      "date": "2027-10-31",
+      "minute": 119,
+      "expect": "2027-10-30T23:59:00Z"
+    },
+    {
+      "id": "warsaw-fold-start-first",
+      "tz": "Europe/Warsaw",
+      "date": "2027-10-31",
+      "minute": 120,
+      "expect": "2027-10-31T00:00:00Z"
+    },
+    {
+      "id": "warsaw-fold-middle-first",
+      "tz": "Europe/Warsaw",
+      "date": "2027-10-31",
+      "minute": 150,
+      "expect": "2027-10-31T00:30:00Z"
+    },
+    {
+      "id": "warsaw-fold-last-minute-first",
+      "tz": "Europe/Warsaw",
+      "date": "2027-10-31",
+      "minute": 179,
+      "expect": "2027-10-31T00:59:00Z"
+    },
+    {
+      "id": "warsaw-after-fold",
+      "tz": "Europe/Warsaw",
+      "date": "2027-10-31",
+      "minute": 180,
+      "expect": "2027-10-31T02:00:00Z"
+    },
+    {
+      "id": "new-york-before-gap",
+      "tz": "America/New_York",
+      "date": "2027-03-14",
+      "minute": 119,
+      "expect": "2027-03-14T06:59:00Z"
+    },
+    {
+      "id": "new-york-gap",
+      "tz": "America/New_York",
+      "date": "2027-03-14",
+      "minute": 150,
+      "expect": "2027-03-14T07:00:00Z"
+    },
+    {
+      "id": "new-york-gap-end",
+      "tz": "America/New_York",
+      "date": "2027-03-14",
+      "minute": 180,
+      "expect": "2027-03-14T07:00:00Z"
+    },
+    {
+      "id": "new-york-before-fold",
+      "tz": "America/New_York",
+      "date": "2027-11-07",
+      "minute": 59,
+      "expect": "2027-11-07T04:59:00Z"
+    },
+    {
+      "id": "new-york-fold-start-first",
+      "tz": "America/New_York",
+      "date": "2027-11-07",
+      "minute": 60,
+      "expect": "2027-11-07T05:00:00Z"
+    },
+    {
+      "id": "new-york-fold-middle-first",
+      "tz": "America/New_York",
+      "date": "2027-11-07",
+      "minute": 90,
+      "expect": "2027-11-07T05:30:00Z"
+    },
+    {
+      "id": "new-york-after-fold",
+      "tz": "America/New_York",
+      "date": "2027-11-07",
+      "minute": 120,
+      "expect": "2027-11-07T07:00:00Z"
+    },
+    {
+      "id": "lord-howe-before-gap",
+      "tz": "Australia/Lord_Howe",
+      "date": "2027-10-03",
+      "minute": 119,
+      "expect": "2027-10-02T15:29:00Z"
+    },
+    {
+      "id": "lord-howe-gap-start",
+      "tz": "Australia/Lord_Howe",
+      "date": "2027-10-03",
+      "minute": 120,
+      "expect": "2027-10-02T15:30:00Z"
+    },
+    {
+      "id": "lord-howe-gap-middle",
+      "tz": "Australia/Lord_Howe",
+      "date": "2027-10-03",
+      "minute": 135,
+      "expect": "2027-10-02T15:30:00Z"
+    },
+    {
+      "id": "lord-howe-gap-end",
+      "tz": "Australia/Lord_Howe",
+      "date": "2027-10-03",
+      "minute": 150,
+      "expect": "2027-10-02T15:30:00Z"
+    },
+    {
+      "id": "lord-howe-before-fold",
+      "tz": "Australia/Lord_Howe",
+      "date": "2027-04-04",
+      "minute": 89,
+      "expect": "2027-04-03T14:29:00Z"
+    },
+    {
+      "id": "lord-howe-fold-start-first",
+      "tz": "Australia/Lord_Howe",
+      "date": "2027-04-04",
+      "minute": 90,
+      "expect": "2027-04-03T14:30:00Z"
+    },
+    {
+      "id": "lord-howe-fold-middle-first",
+      "tz": "Australia/Lord_Howe",
+      "date": "2027-04-04",
+      "minute": 105,
+      "expect": "2027-04-03T14:45:00Z"
+    },
+    {
+      "id": "lord-howe-after-fold",
+      "tz": "Australia/Lord_Howe",
+      "date": "2027-04-04",
+      "minute": 120,
+      "expect": "2027-04-03T15:30:00Z"
+    },
+    {
+      "id": "havana-before-midnight-gap",
+      "tz": "America/Havana",
+      "date": "2027-03-13",
+      "minute": 1439,
+      "expect": "2027-03-14T04:59:00Z"
+    },
+    {
+      "id": "havana-midnight-in-gap",
+      "tz": "America/Havana",
+      "date": "2027-03-14",
+      "minute": 0,
+      "expect": "2027-03-14T05:00:00Z"
+    },
+    {
+      "id": "havana-gap-last-minute",
+      "tz": "America/Havana",
+      "date": "2027-03-14",
+      "minute": 59,
+      "expect": "2027-03-14T05:00:00Z"
+    },
+    {
+      "id": "havana-gap-end",
+      "tz": "America/Havana",
+      "date": "2027-03-14",
+      "minute": 60,
+      "expect": "2027-03-14T05:00:00Z"
+    },
+    {
+      "id": "havana-after-gap",
+      "tz": "America/Havana",
+      "date": "2027-03-14",
+      "minute": 61,
+      "expect": "2027-03-14T05:01:00Z"
+    },
+    {
+      "id": "havana-midnight-fold-first",
+      "tz": "America/Havana",
+      "date": "2027-11-07",
+      "minute": 0,
+      "expect": "2027-11-07T04:00:00Z"
+    },
+    {
+      "id": "havana-fold-middle-first",
+      "tz": "America/Havana",
+      "date": "2027-11-07",
+      "minute": 30,
+      "expect": "2027-11-07T04:30:00Z"
+    },
+    {
+      "id": "havana-after-fold",
+      "tz": "America/Havana",
+      "date": "2027-11-07",
+      "minute": 60,
+      "expect": "2027-11-07T06:00:00Z"
+    },
+    {
+      "id": "utc",
+      "tz": "UTC",
+      "date": "2027-03-28",
+      "minute": 150,
+      "expect": "2027-03-28T02:30:00Z"
+    }
+  ],
+  "planned_value": [
+    {
+      "id": "basic-before-change",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T04:59:59Z",
+      "expect": 180
+    },
+    {
+      "id": "basic-millisecond-before-change",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T04:59:59.999Z",
+      "expect": 180
+    },
+    {
+      "id": "basic-at-change",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T05:00:00Z",
+      "expect": 210
+    },
+    {
+      "id": "basic-before-second-change",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T06:59:59Z",
+      "expect": 210
+    },
+    {
+      "id": "basic-at-second-change",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T07:00:00Z",
+      "expect": 170
+    },
+    {
+      "id": "basic-sunday-end",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-03T22:59:59Z",
+      "expect": 180
+    },
+    {
+      "id": "basic-saturday-noon",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-09T12:00:00Z",
+      "expect": 210
+    },
+    {
+      "id": "gap-before",
+      "week": "gap",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T00:59:59Z",
+      "expect": 180
+    },
+    {
+      "id": "gap-at-end-of-gap",
+      "week": "gap",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T01:00:00Z",
+      "expect": 200
+    },
+    {
+      "id": "gap-after",
+      "week": "gap",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T01:59:59Z",
+      "expect": 200
+    },
+    {
+      "id": "gap-next-point",
+      "week": "gap",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T02:00:00Z",
+      "expect": 220
+    },
+    {
+      "id": "gap-collide-before",
+      "week": "gap_collide",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T00:59:59Z",
+      "expect": 180
+    },
+    {
+      "id": "gap-collide-latest-wins",
+      "week": "gap_collide",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T01:00:00Z",
+      "expect": 220
+    },
+    {
+      "id": "fold-before-point",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T00:29:59Z",
+      "expect": 180
+    },
+    {
+      "id": "fold-at-first-occurrence",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T00:30:00Z",
+      "expect": 210
+    },
+    {
+      "id": "fold-second-pass-start-no-revert",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T01:00:00Z",
+      "expect": 210
+    },
+    {
+      "id": "fold-second-pass-before-point-no-revert",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T01:15:00Z",
+      "expect": 210
+    },
+    {
+      "id": "fold-second-pass-after-point",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T01:45:00Z",
+      "expect": 210
+    },
+    {
+      "id": "fold-before-next",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T03:59:59Z",
+      "expect": 210
+    },
+    {
+      "id": "fold-next",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T04:00:00Z",
+      "expect": 190
+    },
+    {
+      "id": "fold-saturday-end",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-30T21:59:59Z",
+      "expect": 190
+    },
+    {
+      "id": "fold-sunday-midnight",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-30T22:00:00Z",
+      "expect": 180
+    },
+    {
+      "id": "new-york-fold-before",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-11-07T05:29:59Z",
+      "expect": 180
+    },
+    {
+      "id": "new-york-fold-first",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-11-07T05:30:00Z",
+      "expect": 210
+    },
+    {
+      "id": "new-york-fold-second-pass-no-revert",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-11-07T06:15:00Z",
+      "expect": 210
+    },
+    {
+      "id": "new-york-fold-second-pass-later",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-11-07T06:45:00Z",
+      "expect": 210
+    },
+    {
+      "id": "new-york-fold-before-next",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-11-07T10:59:59Z",
+      "expect": 210
+    },
+    {
+      "id": "new-york-fold-next",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-11-07T11:00:00Z",
+      "expect": 190
+    },
+    {
+      "id": "new-york-spring-before-point",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-03-14T06:29:59Z",
+      "expect": 180
+    },
+    {
+      "id": "new-york-spring-point",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-03-14T06:30:00Z",
+      "expect": 210
+    },
+    {
+      "id": "lord-howe-fold-first",
+      "week": "lord_howe",
+      "tz": "Australia/Lord_Howe",
+      "at": "2027-04-03T14:45:00Z",
+      "expect": 190
+    },
+    {
+      "id": "lord-howe-fold-second-pass-no-revert",
+      "week": "lord_howe",
+      "tz": "Australia/Lord_Howe",
+      "at": "2027-04-03T15:10:00Z",
+      "expect": 190
+    },
+    {
+      "id": "lord-howe-fold-before-next",
+      "week": "lord_howe",
+      "tz": "Australia/Lord_Howe",
+      "at": "2027-04-03T15:44:59Z",
+      "expect": 190
+    },
+    {
+      "id": "lord-howe-fold-next",
+      "week": "lord_howe",
+      "tz": "Australia/Lord_Howe",
+      "at": "2027-04-03T15:45:00Z",
+      "expect": 200
+    },
+    {
+      "id": "lord-howe-gap-before",
+      "week": "lord_howe",
+      "tz": "Australia/Lord_Howe",
+      "at": "2027-10-02T15:29:59Z",
+      "expect": 190
+    },
+    {
+      "id": "lord-howe-gap-end",
+      "week": "lord_howe",
+      "tz": "Australia/Lord_Howe",
+      "at": "2027-10-02T15:30:00Z",
+      "expect": 200
+    },
+    {
+      "id": "havana-before-midnight-gap",
+      "week": "midnight",
+      "tz": "America/Havana",
+      "at": "2027-03-14T04:59:59Z",
+      "expect": 180
+    },
+    {
+      "id": "havana-midnight-gap-end",
+      "week": "midnight",
+      "tz": "America/Havana",
+      "at": "2027-03-14T05:00:00Z",
+      "expect": 200
+    },
+    {
+      "id": "havana-before-midnight-fold",
+      "week": "midnight",
+      "tz": "America/Havana",
+      "at": "2027-11-07T03:59:59Z",
+      "expect": 180
+    },
+    {
+      "id": "havana-midnight-fold-first",
+      "week": "midnight",
+      "tz": "America/Havana",
+      "at": "2027-11-07T04:00:00Z",
+      "expect": 200
+    },
+    {
+      "id": "havana-midnight-fold-second-pass",
+      "week": "midnight",
+      "tz": "America/Havana",
+      "at": "2027-11-07T05:30:00Z",
+      "expect": 200
+    }
+  ],
+  "next_transition": [
+    {
+      "id": "basic-next",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T04:59:59Z",
+      "expect": {
+        "at": "2027-01-04T05:00:00Z",
+        "tenths": 210
+      }
+    },
+    {
+      "id": "basic-strictly-after",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T05:00:00Z",
+      "expect": {
+        "at": "2027-01-04T07:00:00Z",
+        "tenths": 170
+      }
+    },
+    {
+      "id": "basic-skips-same-value-midnight",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-08T21:00:00Z",
+      "expect": {
+        "at": "2027-01-09T07:00:00Z",
+        "tenths": 210
+      }
+    },
+    {
+      "id": "basic-sunday-to-monday",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-10T22:00:00Z",
+      "expect": {
+        "at": "2027-01-11T05:00:00Z",
+        "tenths": 210
+      }
+    },
+    {
+      "id": "flat",
+      "week": "flat",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T12:00:00Z",
+      "expect": null
+    },
+    {
+      "id": "flat-redundant-points",
+      "week": "flat_redundant",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-04T12:00:00Z",
+      "expect": null
+    },
+    {
+      "id": "monday-only-from-tuesday",
+      "week": "monday_only",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-05T12:00:00Z",
+      "expect": {
+        "at": "2027-01-10T23:00:00Z",
+        "tenths": 180
+      }
+    },
+    {
+      "id": "monday-only-full-week",
+      "week": "monday_only",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-11T09:30:00Z",
+      "expect": {
+        "at": "2027-01-17T23:00:00Z",
+        "tenths": 180
+      }
+    },
+    {
+      "id": "monday-only-same-day",
+      "week": "monday_only",
+      "tz": "Europe/Warsaw",
+      "at": "2027-01-11T08:59:59Z",
+      "expect": {
+        "at": "2027-01-11T09:00:00Z",
+        "tenths": 210
+      }
+    },
+    {
+      "id": "gap-fires-at-gap-end",
+      "week": "gap",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T00:00:00Z",
+      "expect": {
+        "at": "2027-03-28T01:00:00Z",
+        "tenths": 200
+      }
+    },
+    {
+      "id": "gap-after-gap",
+      "week": "gap",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T01:00:00Z",
+      "expect": {
+        "at": "2027-03-28T02:00:00Z",
+        "tenths": 220
+      }
+    },
+    {
+      "id": "gap-collide-latest-wins",
+      "week": "gap_collide",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T00:00:00Z",
+      "expect": {
+        "at": "2027-03-28T01:00:00Z",
+        "tenths": 220
+      }
+    },
+    {
+      "id": "gap-collide-then-midnight",
+      "week": "gap_collide",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T01:00:00Z",
+      "expect": {
+        "at": "2027-03-28T22:00:00Z",
+        "tenths": 180
+      }
+    },
+    {
+      "id": "sunday-window-swallowed-by-gap",
+      "week": "sunday_window",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-28T00:00:00Z",
+      "expect": {
+        "at": "2027-04-04T00:30:00Z",
+        "tenths": 200
+      }
+    },
+    {
+      "id": "sunday-window-normal-sunday",
+      "week": "sunday_window",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-21T00:00:00Z",
+      "expect": {
+        "at": "2027-03-21T01:30:00Z",
+        "tenths": 200
+      }
+    },
+    {
+      "id": "sunday-window-normal-sunday-end",
+      "week": "sunday_window",
+      "tz": "Europe/Warsaw",
+      "at": "2027-03-21T01:30:00Z",
+      "expect": {
+        "at": "2027-03-21T01:50:00Z",
+        "tenths": 180
+      }
+    },
+    {
+      "id": "fold-first-occurrence",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-30T23:00:00Z",
+      "expect": {
+        "at": "2027-10-31T00:30:00Z",
+        "tenths": 210
+      }
+    },
+    {
+      "id": "fold-skips-second-occurrence",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T00:45:00Z",
+      "expect": {
+        "at": "2027-10-31T04:00:00Z",
+        "tenths": 190
+      }
+    },
+    {
+      "id": "fold-from-second-pass",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "at": "2027-10-31T01:20:00Z",
+      "expect": {
+        "at": "2027-10-31T04:00:00Z",
+        "tenths": 190
+      }
+    },
+    {
+      "id": "new-york-fold-skips-second",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-11-07T05:45:00Z",
+      "expect": {
+        "at": "2027-11-07T11:00:00Z",
+        "tenths": 190
+      }
+    },
+    {
+      "id": "new-york-from-second-pass",
+      "week": "fold_ny",
+      "tz": "America/New_York",
+      "at": "2027-11-07T06:10:00Z",
+      "expect": {
+        "at": "2027-11-07T11:00:00Z",
+        "tenths": 190
+      }
+    },
+    {
+      "id": "lord-howe-from-second-pass",
+      "week": "lord_howe",
+      "tz": "Australia/Lord_Howe",
+      "at": "2027-04-03T15:10:00Z",
+      "expect": {
+        "at": "2027-04-03T15:45:00Z",
+        "tenths": 200
+      }
+    },
+    {
+      "id": "havana-midnight-gap",
+      "week": "midnight",
+      "tz": "America/Havana",
+      "at": "2027-03-14T04:00:00Z",
+      "expect": {
+        "at": "2027-03-14T05:00:00Z",
+        "tenths": 200
+      }
+    },
+    {
+      "id": "havana-from-fold-second-pass",
+      "week": "midnight",
+      "tz": "America/Havana",
+      "at": "2027-11-07T05:30:00Z",
+      "expect": {
+        "at": "2027-11-07T17:00:00Z",
+        "tenths": 180
+      }
+    }
+  ],
+  "plan_segments": [
+    {
+      "id": "basic-monday",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "start": "2027-01-03T23:00:00Z",
+      "end": "2027-01-04T23:00:00Z",
+      "expect": [
+        {
+          "start": "2027-01-03T23:00:00Z",
+          "end": "2027-01-04T05:00:00Z",
+          "tenths": 180
+        },
+        {
+          "start": "2027-01-04T05:00:00Z",
+          "end": "2027-01-04T07:00:00Z",
+          "tenths": 210
+        },
+        {
+          "start": "2027-01-04T07:00:00Z",
+          "end": "2027-01-04T15:00:00Z",
+          "tenths": 170
+        },
+        {
+          "start": "2027-01-04T15:00:00Z",
+          "end": "2027-01-04T21:00:00Z",
+          "tenths": 210
+        },
+        {
+          "start": "2027-01-04T21:00:00Z",
+          "end": "2027-01-04T23:00:00Z",
+          "tenths": 180
+        }
+      ]
+    },
+    {
+      "id": "basic-inside-one-segment",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "start": "2027-01-04T06:00:00Z",
+      "end": "2027-01-04T06:30:00Z",
+      "expect": [
+        {
+          "start": "2027-01-04T06:00:00Z",
+          "end": "2027-01-04T06:30:00Z",
+          "tenths": 210
+        }
+      ]
+    },
+    {
+      "id": "basic-end-on-transition",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "start": "2027-01-04T00:00:00Z",
+      "end": "2027-01-04T05:00:00Z",
+      "expect": [
+        {
+          "start": "2027-01-04T00:00:00Z",
+          "end": "2027-01-04T05:00:00Z",
+          "tenths": 180
+        }
+      ]
+    },
+    {
+      "id": "flat-week",
+      "week": "flat",
+      "tz": "Europe/Warsaw",
+      "start": "2027-01-04T00:00:00Z",
+      "end": "2027-01-11T00:00:00Z",
+      "expect": [
+        {
+          "start": "2027-01-04T00:00:00Z",
+          "end": "2027-01-11T00:00:00Z",
+          "tenths": 200
+        }
+      ]
+    },
+    {
+      "id": "gap-day-23h",
+      "week": "gap",
+      "tz": "Europe/Warsaw",
+      "start": "2027-03-27T23:00:00Z",
+      "end": "2027-03-28T22:00:00Z",
+      "expect": [
+        {
+          "start": "2027-03-27T23:00:00Z",
+          "end": "2027-03-28T01:00:00Z",
+          "tenths": 180
+        },
+        {
+          "start": "2027-03-28T01:00:00Z",
+          "end": "2027-03-28T02:00:00Z",
+          "tenths": 200
+        },
+        {
+          "start": "2027-03-28T02:00:00Z",
+          "end": "2027-03-28T22:00:00Z",
+          "tenths": 220
+        }
+      ]
+    },
+    {
+      "id": "fold-day-25h",
+      "week": "fold",
+      "tz": "Europe/Warsaw",
+      "start": "2027-10-30T22:00:00Z",
+      "end": "2027-10-31T23:00:00Z",
+      "expect": [
+        {
+          "start": "2027-10-30T22:00:00Z",
+          "end": "2027-10-31T00:30:00Z",
+          "tenths": 180
+        },
+        {
+          "start": "2027-10-31T00:30:00Z",
+          "end": "2027-10-31T04:00:00Z",
+          "tenths": 210
+        },
+        {
+          "start": "2027-10-31T04:00:00Z",
+          "end": "2027-10-31T23:00:00Z",
+          "tenths": 190
+        }
+      ]
+    },
+    {
+      "id": "empty-range",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "start": "2027-01-04T05:00:00Z",
+      "end": "2027-01-04T05:00:00Z",
+      "expect": []
+    },
+    {
+      "id": "reversed-range",
+      "week": "basic",
+      "tz": "Europe/Warsaw",
+      "start": "2027-01-04T06:00:00Z",
+      "end": "2027-01-04T05:00:00Z",
+      "expect": []
+    }
+  ]
+}

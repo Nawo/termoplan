@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Nawo/termoplan/spec/schedule.schema.json",
+  "title": "Termoplan week schedule",
+  "description": "One week of setpoints for one room. Semantics: spec/schedule.md. Strictly increasing minutes within a day are required but cannot be expressed here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+  "properties": {
+    "mon": { "$ref": "#/$defs/day" },
+    "tue": { "$ref": "#/$defs/day" },
+    "wed": { "$ref": "#/$defs/day" },
+    "thu": { "$ref": "#/$defs/day" },
+    "fri": { "$ref": "#/$defs/day" },
+    "sat": { "$ref": "#/$defs/day" },
+    "sun": { "$ref": "#/$defs/day" }
+  },
+  "$defs": {
+    "day": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 48,
+      "prefixItems": [
+        {
+          "allOf": [
+            { "$ref": "#/$defs/point" },
+            { "properties": { "minute": { "const": 0 } } }
+          ]
+        }
+      ],
+      "items": { "$ref": "#/$defs/point" }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minute", "tenths"],
+      "properties": {
+        "minute": {
+          "description": "Minutes after local midnight.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "tenths": {
+          "description": "Setpoint in tenths of a degree Celsius (215 = 21.5 °C).",
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 350
+        }
+      }
+    }
+  }
+}

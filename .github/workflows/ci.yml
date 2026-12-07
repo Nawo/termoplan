@@ -26,6 +26,8 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest --cov --cov-report=term-missing
+      - name: Full branch coverage of the pure model
+        run: uv run coverage report --include='custom_components/termoplan/model/*' --fail-under=100
 
   frontend:
     name: Frontend (types, lint, tests, build)

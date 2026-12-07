@@ -1,0 +1,34 @@
+{
+  "to_tenths": [
+    { "id": "whole", "input": 21.0, "expect": 210 },
+    { "id": "round-down", "input": 21.04, "expect": 210 },
+    { "id": "half-up", "input": 21.05, "expect": 211 },
+    { "id": "half-up-odd", "input": 21.15, "expect": 212 },
+    { "id": "half-up-quarter", "input": 21.25, "expect": 213 },
+    { "id": "half-up-45", "input": 21.45, "expect": 215 },
+    { "id": "round-up-to-whole", "input": 20.95, "expect": 210 },
+    { "id": "round-up-carry", "input": 19.99, "expect": 200 },
+    { "id": "near-integer", "input": 18.999999, "expect": 190 },
+    { "id": "zero", "input": 0, "expect": 0 },
+    { "id": "tiny", "input": 1e-9, "expect": 0 },
+    { "id": "negative-half-goes-up", "input": -0.05, "expect": 0 },
+    { "id": "negative-small", "input": -0.04, "expect": 0 },
+    { "id": "negative", "input": -1.26, "expect": -13 },
+    { "id": "max", "input": 35, "expect": 350 },
+    { "id": "half-degree", "input": 5.5, "expect": 55 },
+    { "id": "small-half", "input": 0.15, "expect": 2 },
+    { "id": "small-quarter", "input": 0.25, "expect": 3 }
+  ],
+  "to_tenths_errors": [
+    { "id": "nan", "input": "NaN" },
+    { "id": "plus-infinity", "input": "Infinity" },
+    { "id": "minus-infinity", "input": "-Infinity" }
+  ],
+  "from_tenths": [
+    { "id": "whole", "input": 210, "expect": 21 },
+    { "id": "half", "input": 215, "expect": 21.5 },
+    { "id": "tenth", "input": 211, "expect": 21.1 },
+    { "id": "zero", "input": 0, "expect": 0 },
+    { "id": "negative", "input": -13, "expect": -1.3 }
+  ]
+}
