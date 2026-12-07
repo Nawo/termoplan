@@ -3,7 +3,7 @@
   "name": "Termoplan",
   "after_dependencies": ["climate", "recorder"],
   "codeowners": ["@Nawo"],
-  "config_flow": true,
+  "config_flow": false,
   "dependencies": ["frontend", "http", "websocket_api"],
   "documentation": "https://github.com/Nawo/termoplan",
   "integration_type": "service",
