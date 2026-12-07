@@ -1,0 +1,30 @@
+# Fast checks on staged files. Type checking (mypy, tsc) and the test suites run in CI and `make check`.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: prettier
+        name: prettier
+        entry: bash -c 'cd frontend && npx prettier --write --ignore-unknown "${@/#frontend\//}"' --
+        language: system
+        files: ^frontend/
+      - id: eslint
+        name: eslint
+        entry: bash -c 'cd frontend && npx eslint --fix "${@/#frontend\//}"' --
+        language: system
+        files: ^frontend/.*\.(ts|js)$
+      - id: versions
+        name: version consistency
+        entry: python3 scripts/check_versions.py
+        language: system
+        pass_filenames: false
+        files: (manifest\.json|package\.json|version\.ts)$

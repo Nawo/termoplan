@@ -1,0 +1,33 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+
+# Frontend
+node_modules/
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
+
+# Build output: the card bundle is built in CI and shipped inside the release zip.
+custom_components/termoplan/frontend/
+
+# Local Home Assistant state; only the configuration is tracked.
+dev/config/*
+!dev/config/configuration.yaml
+!dev/config/custom_components/
+dev/config/custom_components/*
+!dev/config/custom_components/termoplan_devsim/
+dev/.auth.json
+
+# OS / editors
+.DS_Store
+*.swp
+.idea/

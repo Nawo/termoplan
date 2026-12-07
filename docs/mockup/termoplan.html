@@ -1,0 +1,1018 @@
+<title>Termoplan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Układ: pulpit HA z dwiema kartami obok siebie (edytor | przegląd); karty reagują na własną szerokość (container queries) */
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --surface-2:#eaeef3; --ink:#16202b; --muted:#5a6777; --line:#dce2e9;
+  --accent:#c4501f; --accent-ink:#ffffff; --heat:#e0602a; --heat-soft:rgba(224,96,42,.12); --focus:#2d6cd2;
+  --r1:#2f74c0; --r2:#8357c4; --r3:#1f8f67; --r4:#c8436f; --r5:#a87505; --r6:#11889c;
+  --t-cold:#3f7ccc; --t-mid:#ebe6de; --t-warm:#d4512a;
+  --shadow:0 1px 2px rgba(20,30,45,.05), 0 6px 20px rgba(20,30,45,.05);
+  --f-display:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1319; --surface:#151c24; --surface-2:#1d2631; --ink:#e4eaf0; --muted:#93a1b1; --line:#29343f;
+    --accent:#f07b47; --accent-ink:#1b0c05; --heat:#f07b47; --heat-soft:rgba(240,123,71,.16); --focus:#6ea6ff;
+    --r1:#6aa6e8; --r2:#ad8be6; --r3:#4cc495; --r4:#ec7aa2; --r5:#ddb043; --r6:#46bfd3;
+    --t-cold:#3b6fb6; --t-mid:#3a3d44; --t-warm:#e2642f;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1319; --surface:#151c24; --surface-2:#1d2631; --ink:#e4eaf0; --muted:#93a1b1; --line:#29343f;
+  --accent:#f07b47; --accent-ink:#1b0c05; --heat:#f07b47; --heat-soft:rgba(240,123,71,.16); --focus:#6ea6ff;
+  --r1:#6aa6e8; --r2:#ad8be6; --r3:#4cc495; --r4:#ec7aa2; --r5:#ddb043; --r6:#46bfd3;
+  --t-cold:#3b6fb6; --t-mid:#3a3d44; --t-warm:#e2642f;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app,.col,.card-in,.box,.plist,#ov-house,#ov-hist{grid-template-columns:minmax(0,1fr)}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{max-width:1400px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+.top{display:grid;gap:6px}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:600;font-size:30px;letter-spacing:-.01em;margin:0}
+.lead{margin:0;color:var(--muted);max-width:75ch}
+h2{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:500;font-size:14.5px;margin:0}
+.sub{color:var(--muted);font-size:13px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1060px){.board{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:10px;min-width:0}
+.cardtag{display:flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.cardtag b{color:var(--ink);font-weight:500}
+
+.card{container-type:inline-size;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+.card-in{padding:16px;display:grid;gap:14px}
+.card-head{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
+
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--surface-2);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 11px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:500;white-space:nowrap;font-size:13px}
+.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.seg.days button{padding:5px 9px}
+.select{appearance:none;-webkit-appearance:none;background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;border:0;border-radius:10px;padding:7px 30px 7px 12px;font-weight:600;cursor:pointer}
+.roompick{display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--rc);flex:none;display:inline-block}
+.roomlist{display:flex;flex-wrap:wrap;gap:6px}
+.rbtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 11px;cursor:pointer;font-size:13px;font-weight:500}
+.rbtn:hover{border-color:var(--muted)}
+.rbtn .tv{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.rbtn[aria-checked="true"]{border-color:var(--rc);box-shadow:inset 0 0 0 1.5px var(--rc);font-weight:600}
+.dayline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:-6px}
+.dayline h3{font-size:16px}
+.dayline h3::first-letter{text-transform:uppercase}
+
+.status{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px 12px;background:var(--surface-2);border-radius:10px}
+.status .big{font-family:var(--f-mono);font-size:24px;font-weight:500;letter-spacing:-.02em}
+.status .it{font-size:13px;color:var(--muted)}
+.status .it b{color:var(--ink);font-weight:600;font-family:var(--f-mono)}
+.pill{font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;white-space:nowrap;background:var(--surface);color:var(--muted);align-self:center}
+.pill.on{background:var(--heat-soft);color:var(--heat)}
+
+.chart-wrap{position:relative;min-width:0}
+.chart-wrap svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.hint{margin:0;color:var(--muted);font-size:12.5px;max-width:70ch}
+svg .ax{fill:var(--muted);font:11px var(--f-mono)}
+svg .ax.b{fill:var(--ink);font-weight:500}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .now{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:3 3}
+svg .now-t{fill:var(--accent);font:600 11px var(--f-mono)}
+svg .pt{cursor:grab;touch-action:none;outline:none}
+svg .pt:focus-visible .dot2{stroke-width:4}
+svg .pl{fill:var(--ink);font:500 12px var(--f-mono);pointer-events:none}
+svg .hrow{cursor:pointer}
+svg .hrow:hover .rowlabel{text-decoration:underline}
+svg .rowlabel{fill:var(--ink);font:500 12.5px var(--f-body)}
+
+.ed-bottom{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"week" "points" "copy";gap:14px;align-items:start}
+@container (min-width:620px){.ed-bottom{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"points week" "points copy"}}
+.b-points{grid-area:points}.b-week{grid-area:week}.b-copy{grid-area:copy}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;align-content:start;min-width:0}
+.box-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.plist{display:grid;gap:4px}
+.prow{display:grid;grid-template-columns:10px auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 6px;border-radius:9px}
+.prow.sel{background:var(--surface-2)}
+.sw{width:10px;height:26px;border-radius:3px}
+.prow input[type="time"]{width:7.2em}
+input[type="time"],input[type="number"]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+input:disabled{opacity:.6}
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.num{display:flex;align-items:center;gap:4px}
+.num input{width:4.4em;text-align:center}
+.ib{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:30px;height:30px;cursor:pointer;display:grid;place-items:center;line-height:1;flex:none}
+.ib:hover{border-color:var(--muted)}
+.ib.del{color:var(--muted)}
+.ib.del:hover{color:var(--accent);border-color:var(--accent)}
+.ib:disabled{visibility:hidden}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 12px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.link{border:0;background:none;color:var(--muted);text-decoration:underline;padding:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;cursor:pointer;background:var(--surface);font-size:12.5px}
+.chip input{accent-color:var(--accent);margin:0}
+.chip[aria-pressed="false"]{opacity:.45}
+.chip .dot{width:8px;height:8px}
+
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@container (min-width:520px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{display:grid;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:8px 10px;cursor:pointer;min-width:0}
+.tile:hover{border-color:var(--rc)}
+.tile .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tile .name{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px;min-width:0}
+.tile .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .t{font-family:var(--f-mono);font-size:19px;font-weight:500}
+.tile .m{font-size:11.5px;color:var(--muted)}
+
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@container (min-width:560px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat{background:var(--surface-2);border-radius:10px;padding:8px 10px;display:grid;gap:2px}
+.stat .k{font-size:11.5px;color:var(--muted)}
+.stat .v{font-family:var(--f-mono);font-size:17px;font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+.lg-line{width:20px;height:0;border-top:2.5px solid var(--rc)}
+.lg-sp{width:20px;height:0;border-top:1.5px solid var(--ink)}
+.lg-plan{width:20px;height:0;border-top:1.5px dashed var(--muted)}
+.lg-heat{width:14px;height:10px;background:var(--heat);border-radius:2px}
+.lg-man{width:20px;height:10px;border:1.5px dashed var(--ink);border-radius:3px}
+#dom-note{color:var(--ink)}
+.tip .hm{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--line);margin-left:8px}
+.tip .hm.on{background:var(--heat)}
+.tip small{color:var(--muted);font-family:var(--f-body)}
+.grad{height:10px;border-radius:5px;width:140px}
+.events{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.events li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:13px}
+.events .when{font-family:var(--f-mono);color:var(--muted);flex:none;min-width:9.5em}
+.empty{color:var(--muted);font-size:13px}
+
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow);font-size:12.5px;display:grid;gap:3px;min-width:150px;z-index:2}
+.tip .t{font-family:var(--f-mono);font-weight:500;margin-bottom:2px}
+.tip .r{display:flex;justify-content:space-between;gap:14px}
+.tip .r span:last-child{font-family:var(--f-mono)}
+.tip .r .n{display:flex;align-items:center;gap:6px;color:var(--muted)}
+
+details.yaml{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+details.yaml summary{cursor:pointer;color:var(--muted)}
+details.yaml pre{margin:8px 0 2px;overflow-x:auto;font:12px/1.55 var(--f-mono);color:var(--ink)}
+details.yaml .c{color:var(--muted)}
+
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;color:var(--muted);font-size:13px}
+.notes p{margin:4px 0 0;max-width:65ch}
+.notes b{color:var(--ink);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:13px;z-index:20;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:no-preference){.toast{transition:opacity .2s}}
+/* telefon i wąska karta: na końcu, żeby wygrywały z regułami podstawowymi */
+.hint-touch{display:none}
+@media (pointer:coarse){
+  .hint-touch{display:inline}.hint-fine{display:none}
+  .ib{width:38px;height:38px;border-radius:10px;font-size:17px}
+  input[type="time"],input[type="number"]{font-size:16px;padding:7px 8px}
+  .btn{padding:9px 14px}
+  .rbtn{padding:8px 12px}
+  .seg button{padding:8px 12px}
+  .chip{padding:7px 12px}
+}
+@container (max-width:439px){
+  .card-in{padding:12px;gap:12px}
+  .box{padding:10px}
+  .prow{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:4px 2px}
+  .prow .sw{display:none}
+  .prow{gap:4px}
+  .prow input[type="time"]{width:auto;min-width:0}
+  .num{gap:3px}
+  .num input{width:3.6em}
+  .ib.del{width:32px}
+  .status .big{font-size:21px}
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="eyebrow">Makieta dwóch kart Home Assistant · dane przykładowe</div>
+    <h1>Termoplan</h1>
+    <p class="lead">Lewa karta służy do ustawiania planu, prawa do oglądania domu i historii. Obie czytają ten sam plan z integracji, więc zmiana w edytorze od razu pojawia się w przeglądzie. Każdą kartę można postawić osobno, na dowolnym pulpicie.</p>
+  </header>
+
+  <div class="board">
+    <!-- KARTA 1: EDYTOR -->
+    <div class="col">
+      <div class="cardtag">Karta 1 · <b>custom:termoplan-schedule-card</b></div>
+      <article class="card" id="card-ed">
+        <div class="card-in">
+          <div class="roomlist" id="ed-rooms" role="radiogroup" aria-label="Pomieszczenie"></div>
+          <div class="status" id="ed-status"></div>
+          <div class="dayline"><h3 id="ed-dayname"></h3><span class="sub">dzień zmienisz w sekcji „Tydzień”</span></div>
+          <div class="chart-wrap" id="ed-wrap"><svg id="ed-svg" aria-label="Wykres harmonogramu"></svg></div>
+          <p class="hint"><span class="hint-fine">Przeciągnij punkt, aby zmienić godzinę i temperaturę (co 5 min i 0,5°). Dwuklik na wykresie dodaje punkt. Zaznaczony punkt przesuwasz strzałkami, usuwasz klawiszem Delete. Dokładną minutę wpiszesz w liście.</span><span class="hint-touch">Najprościej w liście poniżej: dotknij godziny, aby ją zmienić, a temperaturę ustaw przyciskami − i +. Punkt na wykresie możesz też przeciągnąć palcem.</span></p>
+          <div class="ed-bottom">
+            <div class="box b-points">
+              <div class="box-head"><h3 id="pl-title">Punkty</h3><button class="btn" id="pl-add">Dodaj punkt</button></div>
+              <div class="plist" id="plist"></div>
+            </div>
+            <div class="box b-week">
+              <div class="box-head"><h3>Tydzień</h3><span class="sub">kliknij dzień, aby go edytować</span></div>
+              <div class="chart-wrap" id="wk-wrap"><svg id="wk-svg" aria-label="Plan tygodnia"></svg></div>
+            </div>
+            <div class="box b-copy">
+              <h3 id="cp-title">Kopiuj plan</h3>
+              <div class="chips" id="cp-days"></div>
+              <div class="chips">
+                <button class="btn link" data-q="wd">dni robocze</button>
+                <button class="btn link" data-q="we">weekend</button>
+                <button class="btn link" data-q="all">cały tydzień</button>
+              </div>
+              <div><button class="btn primary" id="cp-go">Kopiuj</button></div>
+            </div>
+          </div>
+        </div>
+      </article>
+      <details class="yaml"><summary>Konfiguracja karty (YAML)</summary>
+<pre>type: custom:termoplan-schedule-card
+title: Harmonogram ogrzewania
+rooms:              <span class="c"># pomiń, aby pokazać wszystkie</span>
+  - salon
+  - sypialnia
+  - pokoj_dziecka
+default_room: salon <span class="c"># albo jedno pomieszczenie bez wyboru</span>
+snap_minutes: 5
+temp_step: 0.5</pre>
+      </details>
+    </div>
+
+    <!-- KARTA 2: PRZEGLĄD -->
+    <div class="col">
+      <div class="cardtag">Karta 2 · <b>custom:termoplan-overview-card</b></div>
+      <article class="card" id="card-ov">
+        <div class="card-in">
+          <div class="card-head">
+            <h2>Ogrzewanie</h2>
+            <div class="seg" role="tablist" aria-label="Widok">
+              <button role="tab" id="ov-tab-house" aria-selected="true">Cały dom</button>
+              <button role="tab" id="ov-tab-hist" aria-selected="false">Pomieszczenia</button>
+            </div>
+          </div>
+
+          <!-- Cały dom -->
+          <div id="ov-house" style="display:grid;gap:12px">
+            <div class="tiles" id="tiles"></div>
+            <div class="card-head">
+              <div class="seg days" id="dom-days" role="tablist" aria-label="Dzień"></div>
+              <div class="seg" aria-label="Rodzaj wykresu">
+                <button id="mode-lines" aria-pressed="true">Linie</button>
+                <button id="mode-heat" aria-pressed="false">Mapa ciepła</button>
+              </div>
+            </div>
+            <div class="chips" id="dom-legend"></div>
+            <div class="chart-wrap" id="dom-wrap"><svg id="dom-svg" aria-label="Plany wszystkich pomieszczeń"></svg><div class="tip" id="dom-tip" hidden></div></div>
+            <div class="legend" id="dom-scale" hidden><span>15°</span><span class="grad" id="grad"></span><span>23,5°+</span></div>
+            <div class="legend" id="dom-key"><span id="dom-note"></span><span><i class="lg-heat"></i>grzanie (hvac_action)</span><span><i class="lg-man"></i>ręczna zmiana, poza planem</span></div>
+            <p class="hint"><span class="hint-fine">Najedź na wykres, aby zobaczyć zadane i grzanie we wszystkich pomieszczeniach w danej minucie. Kliknij kafelek albo nazwę pomieszczenia, aby otworzyć jego historię.</span><span class="hint-touch">Dotknij wykresu, aby zobaczyć zadane i grzanie we wszystkich pomieszczeniach w tej chwili. Dotknij kafelka albo nazwy pomieszczenia, aby otworzyć jego historię.</span></p>
+          </div>
+
+          <!-- Plan a rzeczywistość -->
+          <div id="ov-hist" style="display:grid;gap:12px" hidden>
+            <div class="roomlist" id="hi-rooms" role="radiogroup" aria-label="Pomieszczenie"></div>
+            <div class="card-head">
+              <div class="dayline" style="margin:0"><h3 id="hi-name"></h3><span class="sub">plan kontra to, co termostat faktycznie zrobił</span></div>
+              <div class="seg" aria-label="Zakres">
+                <button data-range="1440" aria-pressed="true">24 h</button>
+                <button data-range="4320" aria-pressed="false">3 dni</button>
+                <button data-range="10080" aria-pressed="false">7 dni</button>
+              </div>
+            </div>
+            <div class="stats" id="hi-stats"></div>
+            <div class="legend" id="hi-legend"></div>
+            <div class="chart-wrap" id="hi-wrap"><svg id="hi-svg" aria-label="Temperatura i grzanie"></svg><div class="tip" id="hi-tip" hidden></div></div>
+            <div class="box">
+              <h3>Zdarzenia w tym zakresie</h3>
+              <ul class="events" id="hi-events"></ul>
+            </div>
+          </div>
+        </div>
+      </article>
+      <details class="yaml"><summary>Konfiguracja karty (YAML)</summary>
+<pre>type: custom:termoplan-overview-card
+title: Ogrzewanie
+default_view: house      <span class="c"># house | rooms</span>
+house_chart: lines       <span class="c"># lines | heatmap</span>
+history_range: 24h</pre>
+      </details>
+    </div>
+  </div>
+
+  <footer class="notes">
+    <div><b>Co tu jest prawdziwe</b><p>Podział na karty, sposób edycji i wykresy. Temperatury i historia to symulacja prostego modelu cieplnego dla przykładowego domu z 6 pomieszczeniami.</p></div>
+    <div><b>Czego makieta nie robi</b><p>Nie łączy się z Home Assistant. W prawdziwej wersji plan przechowuje i wykonuje integracja, a historia pochodzi z recordera (current_temperature, temperature, hvac_action).</p></div>
+    <div><b>Twoje zmiany</b><p>Edycje zostają tylko w tej przeglądarce. <button class="btn link" id="reset">Przywróć przykładowy plan</button></p></div>
+  </footer>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const fmtT = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const fmtC = v => v.toFixed(1).replace('.', ',') + '°';
+const fmtN = (v, d = 1) => v.toFixed(d).replace('.', ',').replace('-', '−');
+const parseT = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const DAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
+const DAYS_LONG = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
+const DAYS_GEN = ['poniedziałku', 'wtorku', 'środy', 'czwartku', 'piątku', 'soboty', 'niedzieli'];
+const TMIN = 10, TMAX = 26;
+
+const ROOMS = [
+  { id: 'salon', name: 'Salon', ent: 'climate.salon', dev: '2 głowice TRV', c: '--r1' },
+  { id: 'sypialnia', name: 'Sypialnia', ent: 'climate.sypialnia', dev: 'głowica TRV + czujnik okna', c: '--r2' },
+  { id: 'dziecko', name: 'Pokój dziecka', ent: 'climate.pokoj_dziecka', dev: 'głowica TRV', c: '--r3' },
+  { id: 'lazienka', name: 'Łazienka', ent: 'climate.lazienka', dev: 'podłogówka, przekaźnik', c: '--r4' },
+  { id: 'gabinet', name: 'Gabinet', ent: 'climate.gabinet', dev: 'głowica TRV', c: '--r5' },
+  { id: 'kuchnia', name: 'Kuchnia', ent: 'climate.kuchnia', dev: 'głowica TRV', c: '--r6' },
+];
+const roomById = id => ROOMS.find(r => r.id === id);
+
+const D = (...pairs) => pairs.map(([t, v]) => ({ t: parseT(t), v }));
+const week = (wd, we, fri) => [wd, wd, wd, wd, fri || wd, we, we].map(d => d.map(p => ({ ...p })));
+const DEFAULTS = {
+  salon: week(D(['00:00', 18], ['06:00', 20.5], ['08:00', 19], ['15:30', 21.5], ['22:30', 18]),
+              D(['00:00', 18], ['07:30', 21], ['23:30', 18]),
+              D(['00:00', 18], ['06:00', 20.5], ['08:00', 19], ['15:30', 21.5], ['23:45', 18])),
+  sypialnia: week(D(['00:00', 17.5], ['05:45', 19.5], ['07:30', 17], ['20:30', 19], ['22:30', 17.5]),
+                  D(['00:00', 17.5], ['07:30', 19.5], ['09:30', 17.5], ['21:00', 19], ['23:15', 17.5])),
+  dziecko: week(D(['00:00', 19], ['06:30', 21], ['08:00', 19], ['14:00', 21], ['20:30', 19.5]),
+                D(['00:00', 19], ['07:30', 21], ['21:00', 19.5])),
+  lazienka: week(D(['00:00', 18], ['05:30', 23], ['07:30', 20], ['18:30', 23], ['21:30', 18]),
+                 D(['00:00', 18], ['07:00', 23], ['10:00', 20], ['19:00', 23], ['22:00', 18])),
+  gabinet: week(D(['00:00', 16], ['07:45', 21], ['17:00', 17], ['21:00', 16]),
+                D(['00:00', 16], ['10:00', 18], ['14:00', 16])),
+  kuchnia: week(D(['00:00', 17.5], ['06:00', 20], ['09:00', 19], ['16:00', 20.5], ['21:30', 17.5]),
+                D(['00:00', 17.5], ['07:30', 20.5], ['22:00', 17.5])),
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+const KEY = 'termoplan-makieta-v1';
+function validSched(s) {
+  try {
+    return ROOMS.every(r => Array.isArray(s[r.id]) && s[r.id].length === 7 &&
+      s[r.id].every(d => Array.isArray(d) && d.length && d[0].t === 0 && d.every(p => typeof p.t === 'number' && typeof p.v === 'number')));
+  } catch (e) { return false; }
+}
+function loadSched() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && validSched(s)) return s; } catch (e) {}
+  return clone(DEFAULTS);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(sched)); } catch (e) {} }
+let sched = loadSched();
+const valueAt = (pts, m) => { let v = pts[0].v; for (const p of pts) { if (p.t <= m) v = p.v; else break; } return v; };
+
+/* ---------- czas „teraz” ---------- */
+const NOW_MS = Math.floor(Date.now() / 60000) * 60000;
+const nowD = new Date(NOW_MS);
+const NOW_DAY = (nowD.getDay() + 6) % 7;
+const NOW_MIN = nowD.getHours() * 60 + nowD.getMinutes();
+
+/* ---------- symulacja historii ---------- */
+const HIST = 7 * 1440, WARM = 2 * 1440, TOTAL = HIST + WARM;
+const START_MS = NOW_MS - TOTAL * 60000;
+const tlDay = new Uint8Array(TOTAL + 1), tlMin = new Uint16Array(TOTAL + 1);
+for (let k = 0; k <= TOTAL; k++) {
+  const d = new Date(START_MS + k * 60000);
+  tlDay[k] = (d.getDay() + 6) % 7; tlMin[k] = d.getHours() * 60 + d.getMinutes();
+}
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rndW = mulberry32(7);
+const dayOff = Array.from({ length: 12 }, () => (rndW() - 0.5) * 4);
+const tOut = new Float32Array(TOTAL + 1);
+for (let k = 0; k <= TOTAL; k++) {
+  const h = tlMin[k] / 60;
+  tOut[k] = 1.5 + 3.5 * Math.sin((h - 9) / 24 * 2 * Math.PI) + dayOff[Math.floor(k / 1440)];
+}
+function kAt(daysBack, hh, mm) { const d = new Date(NOW_MS); d.setDate(d.getDate() - daysBack); d.setHours(hh, mm, 0, 0); return Math.round((d.getTime() - START_MS) / 60000); }
+const EVENTS = {
+  salon: [{ k: kAt(1, 18, 40), type: 'ovr', v: 23 }],
+  sypialnia: [{ k: kAt(1, 7, 5), type: 'win', dur: 14 }, { k: kAt(4, 22, 10), type: 'win', dur: 9 }],
+  lazienka: [{ k: kAt(2, 5, 50), type: 'ovr', v: 24 }],
+  dziecko: [{ k: kAt(3, 20, 45), type: 'ovr', v: 21 }],
+  gabinet: [], kuchnia: [],
+};
+const PARAMS = {
+  salon: { a: .042, b: .0015, tau: 25, seed: 11 }, sypialnia: { a: .05, b: .0018, tau: 20, seed: 12 },
+  dziecko: { a: .048, b: .0017, tau: 20, seed: 13 }, lazienka: { a: .04, b: .0012, tau: 60, seed: 14 },
+  gabinet: { a: .055, b: .002, tau: 18, seed: 15 }, kuchnia: { a: .045, b: .0017, tau: 22, seed: 16 },
+};
+const planSnap = clone(sched);
+const SIM = {};
+for (const r of ROOMS) {
+  const P = PARAMS[r.id], rnd = mulberry32(P.seed), evs = EVENTS[r.id];
+  const meas = new Float32Array(HIST + 1), sp = new Float32Array(HIST + 1), plan = new Float32Array(HIST + 1), heat = new Uint8Array(HIST + 1);
+  let prevPlan = valueAt(planSnap[r.id][tlDay[0]], tlMin[0]);
+  let T = prevPlan, pw = 0, on = 0, ovr = null, ovrStart = -1;
+  for (let k = 0; k <= TOTAL; k++) {
+    const pl = valueAt(planSnap[r.id][tlDay[k]], tlMin[k]);
+    if (ovr !== null && pl !== prevPlan && k > ovrStart) ovr = null;
+    let win = false;
+    for (const e of evs) {
+      if (e.type === 'ovr' && e.k === k) { ovr = e.v; ovrStart = k; }
+      if (e.type === 'win' && k >= e.k && k < e.k + e.dur) win = true;
+    }
+    const s = ovr ?? pl;
+    if (win) on = 0;
+    else if (on && T >= s + 0.15) on = 0;
+    else if (!on && T <= s - 0.25) on = 1;
+    pw += (on - pw) / P.tau;
+    T += P.a * pw - P.b * (T - tOut[k]) - (win ? 0.008 * (T - tOut[k]) : 0) + (rnd() - 0.5) * 0.004;
+    if (k >= WARM) { const j = k - WARM; meas[j] = T; sp[j] = s; plan[j] = pl; heat[j] = on; }
+    prevPlan = pl;
+  }
+  SIM[r.id] = { meas, sp, plan, heat, events: evs.filter(e => e.k >= WARM).map(e => ({ ...e, j: e.k - WARM })) };
+}
+const jMs = j => NOW_MS - (HIST - j) * 60000;
+const dayLabel = d => `${DAYS[(d.getDay() + 6) % 7].toLowerCase()} ${d.getDate()}.${d.getMonth() + 1}`;
+const fmtDT = ms => { const d = new Date(ms); return `${dayLabel(d)}, ${fmtT(d.getHours() * 60 + d.getMinutes())}`; };
+
+/* ---------- kolory temperatury ---------- */
+let TC;
+const hexToRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+function loadTempColors() { TC = ['--t-cold', '--t-mid', '--t-warm'].map(n => hexToRgb(css(n) || '#888888')); }
+function tempColor(v) {
+  const t = clamp((v - 15) / (23.5 - 15), 0, 1);
+  const [a, b, f] = t < .5 ? [TC[0], TC[1], t / .5] : [TC[1], TC[2], (t - .5) / .5];
+  const c = a.map((x, i) => Math.round(x + (b[i] - x) * f));
+  const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  return { fill: `rgb(${c})`, ink: lum > 150 ? '#14181d' : '#ffffff' };
+}
+
+/* ---------- stan obu kart (niezależny) ---------- */
+const ed = { room: 'salon', day: NOW_DAY, sel: null, copy: new Set() };
+const ov = { tab: 'house', mode: 'lines', hidden: new Set(), room: 'salon', range: 1440, dayOff: 0 };
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false; t.style.opacity = 1;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.hidden = true, 200); }, 2200);
+}
+function nextChange(id) {
+  const s = sched[id]; let cur = valueAt(s[NOW_DAY], NOW_MIN);
+  for (let off = 0; off < 8; off++) {
+    const day = (NOW_DAY + off) % 7;
+    for (const p of s[day]) {
+      if (off === 0 && p.t <= NOW_MIN) continue;
+      if (p.v !== cur) return { v: p.v, when: off === 0 ? fmtT(p.t) : off === 1 ? 'jutro ' + fmtT(p.t) : DAYS[day].toLowerCase() + ' ' + fmtT(p.t) };
+    }
+  }
+  return null;
+}
+function dayTabs(el, active) {
+  el.innerHTML = DAYS.map((d, i) => `<button role="tab" data-d="${i}" aria-selected="${i === active}" title="${DAYS_LONG[i]}${i === NOW_DAY ? ' (dziś)' : ''}">${d}${i === NOW_DAY ? '•' : ''}</button>`).join('');
+}
+function roomOptions(sel, val) { sel.innerHTML = ROOMS.map(r => `<option value="${r.id}" ${r.id === val ? 'selected' : ''}>${r.name}</option>`).join(''); }
+function svgPoint(svg, e, W) { const rc = svg.getBoundingClientRect(); const k = W / rc.width; return [(e.clientX - rc.left) * k, (e.clientY - rc.top) * k]; }
+function placeTip(tip, wrap, cx) {
+  const ww = wrap.clientWidth, tw = tip.offsetWidth;
+  let left = cx + 14; if (left + tw > ww) left = cx - 14 - tw; if (left < 0) left = Math.max(0, ww - tw);
+  tip.style.left = left + 'px'; tip.style.top = '8px';
+}
+/* etykieta godziny: przy ciasnej osi same godziny (0, 6, 12…), żeby się nie zlewały */
+const hl = (t, px) => px < 72 ? String(t / 60) : fmtT(t);
+const anchor = (t, W, lo, hi) => t <= lo ? 'start' : t >= hi ? 'end' : 'middle';
+
+/* =====================================================================
+   KARTA 1 — EDYTOR
+   ===================================================================== */
+let edG = null, drag = null, kbFocus = false;
+const pts = () => sched[ed.room][ed.day];
+
+function renderEditorCard() {
+  renderRoomList();
+  $('#ed-dayname').textContent = DAYS_LONG[ed.day] + (ed.day === NOW_DAY ? ' (dziś)' : '');
+  renderStatus(); renderEditorChart(); renderPoints(); renderCopy(); renderWeek();
+}
+function renderStatus() {
+  const r = roomById(ed.room), S = SIM[r.id], heating = S.heat[HIST], nc = nextChange(r.id);
+  $('#ed-status').innerHTML = `<span class="big">${fmtC(S.meas[HIST])}</span>
+    <span class="pill ${heating ? 'on' : ''}">${heating ? 'grzeje' : 'czeka'}</span>
+    <span class="it">cel teraz <b>${fmtC(valueAt(sched[r.id][NOW_DAY], NOW_MIN))}</b></span>
+    ${nc ? `<span class="it">potem <b>${fmtC(nc.v)}</b> o ${nc.when}</span>` : ''}
+    <span class="it mono" style="font-size:12px">${r.ent} · ${r.dev}</span>`;
+}
+function renderEditorChart() {
+  const r = roomById(ed.room), P = pts(), svg = $('#ed-svg');
+  const W = Math.max(280, $('#ed-wrap').clientWidth), H = W < 520 ? 240 : 290;
+  const m = { l: 38, r: 14, t: 26, b: 28 };
+  const x = t => m.l + t / 1440 * (W - m.l - m.r), y = v => m.t + (TMAX - v) / (TMAX - TMIN) * (H - m.t - m.b);
+  edG = { W, H, ix: px => (px - m.l) / (W - m.l - m.r) * 1440, iy: py => TMAX - (py - m.t) / (H - m.t - m.b) * (TMAX - TMIN) };
+  let s = '';
+  for (let v = TMIN; v <= TMAX; v += 2) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l - 7}" y="${y(v) + 4}" text-anchor="end">${v}°</text>`;
+  const step = W < 520 ? 360 : 180;
+  for (let t = 0; t <= 1440; t += step) s += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}"/><text class="ax" x="${x(t)}" y="${H - 8}" text-anchor="${anchor(t, W, 0, 1440)}">${hl(t, x(step) - x(0))}</text>`;
+  let d = `M${x(0)},${y(P[0].v)}`;
+  for (let i = 1; i < P.length; i++) d += `H${x(P[i].t)}V${y(P[i].v)}`;
+  d += `H${x(1440)}`;
+  s += `<path d="${d}V${y(TMIN)}H${x(0)}Z" style="fill:var(${r.c});opacity:.12"/>`;
+  s += `<path d="${d}" fill="none" style="stroke:var(${r.c})" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if (ed.day === NOW_DAY) {
+    const nx = x(NOW_MIN), rt = nx > W - 90;
+    s += `<line class="now" x1="${nx}" x2="${nx}" y1="${m.t - 6}" y2="${H - m.b}"/><text class="now-t" x="${nx + (rt ? -5 : 5)}" y="${m.t - 10}" text-anchor="${rt ? 'end' : 'start'}">teraz ${fmtT(NOW_MIN)}</text>`;
+  }
+  let pill = '';
+  /* etykiety nie mogą nachodzić na siebie, na inne punkty ani na napis „teraz” */
+  const boxes = P.map(p => ({ x0: x(p.t) - 8, x1: x(p.t) + 8, y0: y(p.v) - 8, y1: y(p.v) + 8 }));
+  if (ed.day === NOW_DAY) { const nx = x(NOW_MIN), rt = nx > W - 90; boxes.push({ x0: rt ? nx - 80 : nx, x1: rt ? nx : nx + 80, y0: 0, y1: m.t - 4 }); }
+  const hit = b => b.y0 < 0 || b.y1 > H - m.b || b.x0 < m.l || b.x1 > W || boxes.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+  const order = P.map((p, i) => i).sort((a, b) => (b === ed.sel) - (a === ed.sel));
+  const labels = {};
+  for (const i of order) {
+    const p = P[i], cx = x(p.t), cy = y(p.v), right = cx > W - 70, lw = 40;
+    const x0 = right ? cx - 10 - lw : cx + 10;
+    const cands = [{ y0: cy - 23, y1: cy - 8 }, { y0: cy + 8, y1: cy + 23 }].map(c => ({ ...c, x0, x1: x0 + lw }));
+    const b = cands.find(c => !hit(c)) || (i === ed.sel ? cands[0] : null);
+    if (b) { boxes.push(b); labels[i] = `<text class="pl" x="${b.x0 + (right ? lw : 0)}" y="${b.y1 - 3}" text-anchor="${right ? 'end' : 'start'}">${fmtC(p.v)}</text>`; }
+  }
+  P.forEach((p, i) => {
+    const sel = i === ed.sel, cx = x(p.t), cy = y(p.v);
+    s += `<g class="pt" data-i="${i}" tabindex="0" role="slider" aria-label="Punkt ${i + 1}" aria-valuetext="${fmtT(p.t)}, ${fmtC(p.v)}">
+      <circle cx="${cx}" cy="${cy}" r="18" fill="transparent"/>
+      <circle class="dot2" cx="${cx}" cy="${cy}" r="${sel ? 7.5 : 6}" stroke-width="2.5" style="stroke:var(${r.c});fill:${sel ? `var(${r.c})` : 'var(--surface)'}"/>
+      ${labels[i] || ''}</g>`;
+    if (sel) {
+      const px = clamp(cx, m.l + 24, W - m.r - 24);
+      pill = `<rect x="${px - 24}" y="${H - m.b + 3}" width="48" height="19" rx="5" style="fill:var(--accent)"/><text x="${px}" y="${H - m.b + 16.5}" text-anchor="middle" style="fill:var(--accent-ink);font:600 11px var(--f-mono)">${fmtT(p.t)}</text>`;
+    }
+  });
+  s += pill;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.innerHTML = s;
+  if (kbFocus && ed.sel !== null) { const g = svg.querySelector(`.pt[data-i="${ed.sel}"]`); if (g) g.focus(); }
+}
+function movePoint(i, t, v) {
+  const P = pts();
+  t = i === 0 ? 0 : clamp(Math.round(t / 5) * 5, P[i - 1].t + 5, (P[i + 1] ? P[i + 1].t : 1440) - 5);
+  P[i].t = t; P[i].v = clamp(Math.round(v * 2) / 2, TMIN, TMAX);
+}
+/* zmiana planu: zapis + odświeżenie edytora i karty przeglądu (wspólne dane) */
+function changed(full) {
+  save();
+  if (full) renderEditorCard(); else { renderStatus(); renderEditorChart(); renderPoints(); renderWeek(); }
+  renderOverviewLive();
+}
+function renderRoomList(el = $('#ed-rooms'), cur = ed.room) {
+  el.innerHTML = ROOMS.map(r => `<button class="rbtn" role="radio" style="--rc:var(${r.c})" data-id="${r.id}" aria-checked="${r.id === cur}">
+    <i class="dot"></i>${r.name}<span class="tv">${fmtC(SIM[r.id].meas[HIST])}</span></button>`).join('');
+}
+$('#ed-rooms').addEventListener('click', e => {
+  const b = e.target.closest('.rbtn'); if (!b || b.dataset.id === ed.room) return;
+  ed.room = b.dataset.id; ed.sel = null; ed.copy.clear(); renderEditorCard();
+});
+
+const edSvg = $('#ed-svg');
+edSvg.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.pt');
+  if (!g) { if (ed.sel !== null) { ed.sel = null; kbFocus = false; renderEditorChart(); renderPoints(); } return; }
+  e.preventDefault();
+  ed.sel = +g.dataset.i; kbFocus = false; drag = { id: e.pointerId };
+  edSvg.setPointerCapture(e.pointerId);
+  renderEditorChart(); renderPoints();
+});
+edSvg.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [px, py] = svgPoint(edSvg, e, edG.W);
+  movePoint(ed.sel, edG.ix(px), edG.iy(py));
+  renderEditorChart(); renderPoints(); renderOverviewLive();
+});
+const endDrag = e => { if (drag && e.pointerId === drag.id) { drag = null; changed(false); } };
+edSvg.addEventListener('pointerup', endDrag);
+edSvg.addEventListener('pointercancel', endDrag);
+edSvg.addEventListener('dblclick', e => {
+  if (e.target.closest('.pt')) return;
+  const [px, py] = svgPoint(edSvg, e, edG.W);
+  addPointAt(edG.ix(px), edG.iy(py));
+});
+edSvg.addEventListener('keydown', e => {
+  const g = e.target.closest('.pt'); if (!g) return;
+  const i = +g.dataset.i, p = pts()[i]; ed.sel = i;
+  const dt = e.shiftKey ? 60 : 5;
+  const map = { ArrowLeft: [-dt, 0], ArrowRight: [dt, 0], ArrowUp: [0, .5], ArrowDown: [0, -.5] };
+  if (map[e.key]) { e.preventDefault(); movePoint(i, p.t + map[e.key][0], p.v + map[e.key][1]); kbFocus = true; changed(false); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && i > 0) { e.preventDefault(); removePoint(i); }
+});
+edSvg.addEventListener('focusin', e => { const g = e.target.closest('.pt'); if (g && ed.sel !== +g.dataset.i) { ed.sel = +g.dataset.i; kbFocus = true; renderEditorChart(); renderPoints(); } });
+
+function addPointAt(t, v) {
+  const P = pts(); t = clamp(Math.round(t / 5) * 5, 5, 1435);
+  if (P.some(p => Math.abs(p.t - t) < 5)) { toast('W tym miejscu jest już punkt'); return; }
+  P.push({ t, v: clamp(Math.round(v * 2) / 2, TMIN, TMAX) }); P.sort((a, b) => a.t - b.t);
+  ed.sel = P.findIndex(p => p.t === t); changed(false);
+}
+function removePoint(i) {
+  const P = pts(); if (i === 0) return;
+  P.splice(i, 1); ed.sel = Math.min(i, P.length - 1); kbFocus = true; changed(false);
+  toast('Usunięto punkt');
+}
+function renderPoints() {
+  const P = pts();
+  $('#pl-title').textContent = `Punkty (${P.length})`;
+  $('#plist').innerHTML = P.map((p, i) => `<div class="prow${i === ed.sel ? ' sel' : ''}" data-i="${i}">
+      <span class="sw" style="background:${tempColor(p.v).fill}"></span>
+      <input type="time" id="pt-t-${i}" step="60" value="${fmtT(p.t)}" ${i === 0 ? 'disabled title="Pierwszy punkt zawsze o 00:00"' : ''} aria-label="Godzina punktu ${i + 1}">
+      <span class="num">
+        <button class="ib" data-act="dec" aria-label="Obniż o 0,5°">−</button>
+        <input type="number" inputmode="decimal" id="pt-v-${i}" min="${TMIN}" max="${TMAX}" step="0.5" value="${p.v}" aria-label="Temperatura punktu ${i + 1}">
+        <button class="ib" data-act="inc" aria-label="Podnieś o 0,5°">+</button>
+      </span>
+      <button class="ib del" data-act="del" aria-label="Usuń punkt" ${i === 0 ? 'disabled' : ''}>×</button>
+    </div>`).join('');
+}
+$('#plist').addEventListener('click', e => {
+  const row = e.target.closest('.prow'); if (!row) return;
+  const i = +row.dataset.i, P = pts(), act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'del') return removePoint(i);
+  if (act === 'inc' || act === 'dec') { P[i].v = clamp(P[i].v + (act === 'inc' ? .5 : -.5), TMIN, TMAX); ed.sel = i; kbFocus = false; return changed(false); }
+  if (ed.sel !== i) { ed.sel = i; kbFocus = false; renderEditorChart(); document.querySelectorAll('.prow').forEach(r => r.classList.toggle('sel', +r.dataset.i === i)); }
+});
+$('#plist').addEventListener('change', e => {
+  const row = e.target.closest('.prow'); if (!row) return;
+  const i = +row.dataset.i, P = pts();
+  if (e.target.type === 'number') {
+    const v = parseFloat(String(e.target.value).replace(',', '.'));
+    if (isNaN(v)) { renderPoints(); return; }
+    P[i].v = clamp(Math.round(v * 2) / 2, TMIN, TMAX); ed.sel = i; changed(false);
+  } else if (e.target.type === 'time' && e.target.value) {
+    const t = parseT(e.target.value);
+    if (P.some((p, k) => k !== i && p.t === t)) { toast(`Punkt o ${fmtT(t)} już istnieje`); renderPoints(); return; }
+    if (t === 0) { toast('O 00:00 jest już pierwszy punkt dnia'); renderPoints(); return; }
+    const pt = P[i]; pt.t = t; P.sort((a, b) => a.t - b.t); ed.sel = P.indexOf(pt); changed(false);
+  }
+});
+$('#pl-add').addEventListener('click', () => {
+  const P = pts(); let best = 0, at = 0;
+  for (let i = 0; i < P.length; i++) { const end = P[i + 1] ? P[i + 1].t : 1440; if (end - P[i].t > best) { best = end - P[i].t; at = i; } }
+  if (best < 10) { toast('Brak miejsca na nowy punkt'); return; }
+  const end = P[at + 1] ? P[at + 1].t : 1440;
+  addPointAt(P[at].t + Math.round((end - P[at].t) / 2 / 5) * 5, P[at].v);
+});
+function renderCopy() {
+  $('#cp-title').textContent = `Kopiuj plan z ${DAYS_GEN[ed.day]} na:`;
+  $('#cp-days').innerHTML = DAYS.map((d, i) => i === ed.day ? '' :
+    `<label class="chip"><input type="checkbox" id="cp-${i}" data-d="${i}" ${ed.copy.has(i) ? 'checked' : ''}>${DAYS_LONG[i]}</label>`).join('');
+}
+$('#cp-days').addEventListener('change', e => { const d = +e.target.dataset.d; e.target.checked ? ed.copy.add(d) : ed.copy.delete(d); });
+document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
+  ed.copy = new Set({ wd: [0, 1, 2, 3, 4], we: [5, 6], all: [0, 1, 2, 3, 4, 5, 6] }[b.dataset.q].filter(d => d !== ed.day)); renderCopy();
+}));
+$('#cp-go').addEventListener('click', () => {
+  if (!ed.copy.size) { toast('Zaznacz dni, na które skopiować plan'); return; }
+  const src = pts(), list = [...ed.copy].sort();
+  for (const d of list) sched[ed.room][d] = src.map(p => ({ ...p }));
+  toast(`Skopiowano na: ${list.map(d => DAYS[d].toLowerCase()).join(', ')}`);
+  ed.copy.clear(); changed(true);
+});
+function renderWeek() {
+  const r = roomById(ed.room), svg = $('#wk-svg');
+  const W = Math.max(240, $('#wk-wrap').clientWidth), lw = 28, rowH = 17, gap = 4, top = 2, H = top + 7 * (rowH + gap) + 18;
+  const x = t => lw + t / 1440 * (W - lw - 4);
+  let s = '';
+  for (let d = 0; d < 7; d++) {
+    const P = sched[r.id][d], y0 = top + d * (rowH + gap);
+    s += `<g class="hrow" data-d="${d}" role="button" tabindex="0" aria-label="Edytuj ${DAYS_LONG[d]}"><text class="ax${d === ed.day ? ' b' : ''}" x="0" y="${y0 + 12.5}">${DAYS[d]}</text>`;
+    P.forEach((p, i) => { const end = P[i + 1] ? P[i + 1].t : 1440; s += `<rect x="${x(p.t)}" y="${y0}" width="${Math.max(.5, x(end) - x(p.t))}" height="${rowH}" style="fill:${tempColor(p.v).fill}"/>`; });
+    if (d === ed.day) s += `<rect x="${x(0) - 1.5}" y="${y0 - 1.5}" width="${x(1440) - x(0) + 3}" height="${rowH + 3}" rx="3" fill="none" style="stroke:var(--ink)" stroke-width="1.5"/>`;
+    s += `</g>`;
+  }
+  for (const t of [0, 360, 720, 1080, 1440]) s += `<text class="ax" x="${x(t)}" y="${H - 3}" text-anchor="${anchor(t, W, 0, 1440)}">${t / 60}</text>`;
+  const nx = x(NOW_MIN), y0 = top + NOW_DAY * (rowH + gap);
+  s += `<line x1="${nx}" x2="${nx}" y1="${y0 - 2}" y2="${y0 + rowH + 2}" style="stroke:var(--ink)" stroke-width="2"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.innerHTML = s;
+}
+const pickWeek = e => { const g = e.target.closest('.hrow'); if (!g) return; ed.day = +g.dataset.d; ed.sel = null; ed.copy.clear(); renderEditorCard(); };
+$('#wk-svg').addEventListener('click', pickWeek);
+$('#wk-svg').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickWeek(e); } });
+
+/* =====================================================================
+   KARTA 2 — PRZEGLĄD (Cały dom / Plan a rzeczywistość)
+   ===================================================================== */
+function renderOverviewCard() {
+  $('#ov-tab-house').setAttribute('aria-selected', ov.tab === 'house');
+  $('#ov-tab-hist').setAttribute('aria-selected', ov.tab === 'hist');
+  $('#ov-house').hidden = ov.tab !== 'house';
+  $('#ov-hist').hidden = ov.tab !== 'hist';
+  ov.tab === 'house' ? renderHouse() : renderHistory();
+}
+function renderOverviewLive() { if (ov.tab === 'house') renderHouse(); }
+$('#ov-tab-house').addEventListener('click', () => { ov.tab = 'house'; renderOverviewCard(); });
+$('#ov-tab-hist').addEventListener('click', () => { ov.tab = 'hist'; renderOverviewCard(); });
+function openHistory(id) { ov.room = id; ov.tab = 'hist'; renderOverviewCard(); }
+
+let domG = null;
+function renderTiles() {
+  $('#tiles').innerHTML = ROOMS.map(r => {
+    const S = SIM[r.id], heating = S.heat[HIST], nc = nextChange(r.id);
+    return `<button class="tile" style="--rc:var(${r.c})" data-id="${r.id}" aria-label="${r.name}: historia">
+      <span class="row"><span class="name"><i class="dot"></i><span>${r.name}</span></span><span class="pill ${heating ? 'on' : ''}">${heating ? 'grzeje' : 'czeka'}</span></span>
+      <span class="t">${fmtC(S.meas[HIST])}</span>
+      <span class="m">cel ${fmtC(valueAt(sched[r.id][NOW_DAY], NOW_MIN))}${nc ? ` · ${fmtC(nc.v)} o ${nc.when}` : ''}</span>
+    </button>`;
+  }).join('');
+}
+$('#tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) openHistory(b.dataset.id); });
+
+/* Cały dom: jedna oś czasu dla zadanych temperatur i grzania.
+   Dni przeszłe i część dzisiejsza do „teraz” = historia (zadana faktycznie + hvac_action),
+   reszta dzisiejszego dnia i jutro = plan z integracji (na żywo z karty 1). */
+const DAY_OFFS = [-6, -5, -4, -3, -2, -1, 0, 1];
+const dateOf = o => { const d = new Date(NOW_MS); d.setDate(d.getDate() + o); return d; };
+const dateStr = d => `${d.getDate()}.${d.getMonth() + 1}`;
+const wdOf = o => (NOW_DAY + o + 14) % 7;
+let domData = null;
+function houseTabs() {
+  $('#dom-days').innerHTML = DAY_OFFS.map(o => {
+    const d = dateOf(o), wd = wdOf(o);
+    const lbl = o === 0 ? 'dziś' : o === 1 ? 'jutro' : DAYS[wd];
+    return `<button role="tab" data-o="${o}" aria-selected="${o === ov.dayOff}" title="${DAYS_LONG[wd]} ${dateStr(d)}">${lbl}</button>`;
+  }).join('');
+}
+function daySeries(id, o) {
+  const S = SIM[id], wd = wdOf(o), base = HIST - NOW_MIN + o * 1440, segs = [], heat = [];
+  let cur = null, hs = -1;
+  for (let m = 0; m <= 1440; m++) {
+    const j = base + m, past = m < 1440 && j >= 0 && j <= HIST;
+    if (m < 1440) {
+      const v = past ? S.sp[j] : valueAt(sched[id][wd], m), man = past && S.sp[j] !== S.plan[j];
+      if (!cur || cur.v !== v || cur.man !== man) { if (cur) cur.t1 = m; cur = { t0: m, t1: 1440, v, man }; segs.push(cur); }
+    }
+    const h = past && S.heat[j] === 1;
+    if (h && hs < 0) hs = m;
+    if (!h && hs >= 0) { heat.push([hs, m]); hs = -1; }
+  }
+  return { segs, heat, hours: heat.reduce((a, [p, q]) => a + q - p, 0) / 60 };
+}
+const segAt = (segs, t) => segs.find(s => t >= s.t0 && t < s.t1) || segs[segs.length - 1];
+const inRuns = (runs, t) => runs.some(([a, b]) => t >= a && t < b);
+function futureFrom() { return ov.dayOff === 0 ? NOW_MIN : ov.dayOff === 1 ? 0 : null; }
+
+function renderHouse() {
+  renderTiles(); houseTabs();
+  $('#mode-lines').setAttribute('aria-pressed', ov.mode === 'lines');
+  $('#mode-heat').setAttribute('aria-pressed', ov.mode === 'heat');
+  $('#dom-legend').hidden = ov.mode !== 'lines';
+  $('#dom-scale').hidden = ov.mode !== 'heat';
+  $('#dom-tip').hidden = true;
+  $('#dom-legend').innerHTML = ROOMS.map(r => `<button class="chip" style="--rc:var(${r.c})" data-id="${r.id}" aria-pressed="${!ov.hidden.has(r.id)}"><i class="dot"></i>${r.name}</button>`).join('');
+  const data = {};
+  for (const r of ROOMS) data[r.id] = daySeries(r.id, ov.dayOff);
+  domData = { data };
+  const d = dateOf(ov.dayOff), wd = wdOf(ov.dayOff);
+  $('#dom-note').textContent = ov.dayOff === 1
+    ? `Jutro (${DAYS_LONG[wd]} ${dateStr(d)}): sam plan, grzanie pojawi się w trakcie dnia.`
+    : ov.dayOff === 0
+      ? 'Dziś: do linii „teraz” zadana i grzanie z historii, dalej plan.'
+      : `${DAYS_LONG[wd]} ${dateStr(d)}: zadana i grzanie z historii.`;
+  ov.mode === 'lines' ? houseLines() : houseHeat();
+}
+$('#dom-days').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ov.dayOff = +b.dataset.o; renderHouse(); });
+
+function axisAndNow(x, top, end, H, W, narrow) {
+  let s = '';
+  const step = narrow ? 360 : 180;
+  for (let t = 0; t <= 1440; t += step) s += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${end}"/><text class="ax" x="${x(t)}" y="${H - 6}" text-anchor="${anchor(t, W, 0, 1440)}">${hl(t, x(step) - x(0))}</text>`;
+  return s;
+}
+function nowLine(x, top, end, W) {
+  if (ov.dayOff !== 0) return '';
+  const nx = x(NOW_MIN), rt = nx > W - 80;
+  return `<line class="now" x1="${nx}" x2="${nx}" y1="${top - 4}" y2="${end}"/><text class="now-t" x="${nx + (rt ? -5 : 5)}" y="${top - 6}" text-anchor="${rt ? 'end' : 'start'}">teraz</text>`;
+}
+function laneLabel(id, name, y, lw, hours, narrow, bold) {
+  const lbl = `<text class="rowlabel" x="0" y="${y}" style="font-size:12px${bold ? ';font-weight:600' : ''}">${name}</text>`
+    + (narrow ? '' : `<text class="ax" x="${lw - 10}" y="${y}" text-anchor="end">${fmtN(hours)} h</text>`);
+  return id ? `<g class="hrow" data-id="${id}" role="button" tabindex="0" aria-label="${name}: historia"><rect x="0" y="${y - 12}" width="${lw - 8}" height="16" fill="transparent"/>${lbl}</g>` : lbl;
+}
+
+function houseLines() {
+  const svg = $('#dom-svg'), W = Math.max(280, $('#dom-wrap').clientWidth), narrow = W < 520;
+  const lw = narrow ? 100 : 156, rp = 14, top = 18, CH = narrow ? 190 : 230;
+  const { data } = domData;
+  const vis = ROOMS.filter(r => !ov.hidden.has(r.id));
+  const vals = vis.flatMap(r => data[r.id].segs.map(s => s.v));
+  const lo = vals.length ? Math.floor(Math.min(...vals)) - 1 : 14, hi = vals.length ? Math.ceil(Math.max(...vals)) + 1 : 24;
+  const x = t => lw + t / 1440 * (W - lw - rp), y = v => top + (hi - v) / (hi - lo) * (CH - top);
+  const laneH = 10, laneG = 7, L0 = CH + 28;
+  const end = L0 + Math.max(1, vis.length) * (laneH + laneG) - laneG, H = end + 22;
+  domG = { W, x, ix: px => (px - lw) / (W - lw - rp) * 1440, lw, rp };
+  let s = '';
+  const fut = futureFrom();
+  if (fut !== null) s += `<rect x="${x(fut)}" y="${top}" width="${x(1440) - x(fut)}" height="${end - top}" style="fill:var(--surface-2);opacity:.6"/>`;
+  const ys = hi - lo > 8 ? 2 : 1;
+  for (let v = lo; v <= hi; v += ys) s += `<line class="grid" x1="${lw}" x2="${W - rp}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${lw - 7}" y="${y(v) + 4}" text-anchor="end">${v}°</text>`;
+  s += axisAndNow(x, top, end, H, W, narrow);
+  s += `<text class="ax b" x="0" y="${top + 4}">Zadana</text><text class="ax b" x="0" y="${L0 - 9}">Grzanie</text>`;
+  vis.forEach((r, n) => {
+    const segs = data[r.id].segs, off = (n - (vis.length - 1) / 2) * 1.4;
+    let d = `M${x(0)},${y(segs[0].v) + off}`;
+    for (let i = 1; i < segs.length; i++) d += `H${x(segs[i].t0)}V${y(segs[i].v) + off}`;
+    s += `<path d="${d}H${x(1440)}" fill="none" style="stroke:var(${r.c})" stroke-width="2.2" stroke-linejoin="round"/>`;
+    for (const sg of segs) if (sg.man) s += `<line x1="${x(sg.t0)}" x2="${x(sg.t1)}" y1="${y(sg.v) + off}" y2="${y(sg.v) + off}" style="stroke:var(--surface)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  });
+  vis.forEach((r, n) => {
+    const y0 = L0 + n * (laneH + laneG), dd = data[r.id];
+    s += laneLabel(r.id, r.name, y0 + 9, lw, dd.hours, narrow);
+    s += `<rect x="${x(0)}" y="${y0}" width="${x(1440) - x(0)}" height="${laneH}" rx="2" style="fill:var(--surface-2)"/>`;
+    for (const [a, b] of dd.heat) s += `<rect x="${x(a)}" y="${y0}" width="${Math.max(1, x(b) - x(a))}" height="${laneH}" style="fill:var(${r.c})"/>`;
+  });
+  s += nowLine(x, top, end, W);
+  s += `<line id="dom-cross" x1="0" x2="0" y1="${top}" y2="${end}" style="stroke:var(--ink);opacity:0;pointer-events:none" stroke-width="1"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.innerHTML = s;
+}
+
+function houseHeat() {
+  const svg = $('#dom-svg'), W = Math.max(280, $('#dom-wrap').clientWidth), narrow = W < 520;
+  const lw = narrow ? 104 : 156, rp = 6, top = 18, rowH = narrow ? 36 : 40, segH = rowH - 12, gap = 6;
+  const { data } = domData;
+  const x = t => lw + t / 1440 * (W - lw - rp);
+  const end = top + ROOMS.length * (rowH + gap) - gap, H = end + 22;
+  domG = { W, x, ix: px => (px - lw) / (W - lw - rp) * 1440, lw, rp };
+  let s = axisAndNow(x, top, end, H, W, narrow);
+  ROOMS.forEach((r, n) => {
+    const y0 = top + n * (rowH + gap), dd = data[r.id];
+    s += `<g class="hrow" data-id="${r.id}" role="button" tabindex="0" aria-label="${r.name}: historia">
+      <rect x="0" y="${y0}" width="${lw - 8}" height="${rowH}" fill="transparent"/>
+      <circle cx="5" cy="${y0 + 10}" r="4.5" style="fill:var(${r.c})"/><text class="rowlabel" x="15" y="${y0 + 14}" style="font-size:12px">${r.name}</text>
+      ${narrow ? '' : `<text class="ax" x="15" y="${y0 + 29}">grzało ${fmtN(dd.hours)} h</text>`}`;
+    for (const sg of dd.segs) {
+      const w = x(sg.t1) - x(sg.t0), c = tempColor(sg.v);
+      s += `<rect x="${x(sg.t0)}" y="${y0}" width="${Math.max(.5, w - 1)}" height="${segH}" rx="3" style="fill:${c.fill}${sg.man ? ';stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 2' : ''}"/>`;
+      if (w > 38) s += `<text x="${x(sg.t0) + w / 2}" y="${y0 + segH / 2 + 4}" text-anchor="middle" style="fill:${c.ink};font:500 11px var(--f-mono);pointer-events:none">${fmtN(sg.v)}</text>`;
+    }
+    s += `<rect x="${x(0)}" y="${y0 + segH + 3}" width="${x(1440) - x(0)}" height="5" rx="1" style="fill:var(--surface-2)"/>`;
+    for (const [a, b] of dd.heat) s += `<rect x="${x(a)}" y="${y0 + segH + 3}" width="${Math.max(1, x(b) - x(a))}" height="5" style="fill:var(--heat)"/>`;
+    s += `</g>`;
+  });
+  const fut = futureFrom();
+  if (fut !== null) s += `<rect x="${x(fut)}" y="${top}" width="${x(1440) - x(fut)}" height="${end - top}" style="fill:var(--surface);opacity:.35;pointer-events:none"/>`;
+  s += nowLine(x, top, end, W);
+  s += `<line id="dom-cross" x1="0" x2="0" y1="${top}" y2="${end}" style="stroke:var(--ink);opacity:0;pointer-events:none" stroke-width="1"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.innerHTML = s;
+  $('#grad').style.background = `linear-gradient(90deg, ${tempColor(15).fill}, ${tempColor(19.25).fill}, ${tempColor(23.5).fill})`;
+}
+
+$('#dom-legend').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const id = b.dataset.id; ov.hidden.has(id) ? ov.hidden.delete(id) : ov.hidden.add(id); renderHouse();
+});
+$('#mode-lines').addEventListener('click', () => { ov.mode = 'lines'; renderHouse(); });
+$('#mode-heat').addEventListener('click', () => { ov.mode = 'heat'; renderHouse(); });
+const domSvg = $('#dom-svg');
+const domMove = e => {
+  if (!domG || !domData) return;
+  const [px] = svgPoint(domSvg, e, domG.W), tip = $('#dom-tip'), cross = $('#dom-cross');
+  if (!cross) return;
+  if (px < domG.lw || px > domG.W - domG.rp) { tip.hidden = true; cross.style.opacity = 0; return; }
+  const t = clamp(Math.floor(domG.ix(px)), 0, 1439), cx = domG.x(t);
+  cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.style.opacity = .35;
+  const fut = futureFrom(), isPlan = fut !== null && t >= fut;
+  const list = ROOMS.filter(r => ov.mode === 'heat' || !ov.hidden.has(r.id));
+  tip.innerHTML = `<div class="t">${DAYS[wdOf(ov.dayOff)]} ${dateStr(dateOf(ov.dayOff))}, ${fmtT(t)}${isPlan ? ' · plan' : ''}</div>`
+    + list.map(r => {
+      const dd = domData.data[r.id], sg = segAt(dd.segs, t), on = inRuns(dd.heat, t);
+      return `<div class="r"><span class="n"><i class="dot" style="--rc:var(${r.c})"></i>${r.name}</span><span>${sg.man ? '<small>ręcznie </small>' : ''}${fmtC(sg.v)}${isPlan ? '' : `<i class="hm${on ? ' on' : ''}" title="${on ? 'grzeje' : 'nie grzeje'}"></i>`}</span></div>`;
+    }).join('');
+  tip.hidden = false; placeTip(tip, $('#dom-wrap'), cx * domSvg.getBoundingClientRect().width / domG.W);
+};
+domSvg.addEventListener('pointermove', domMove);
+domSvg.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') domMove(e); });
+domSvg.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; $('#dom-tip').hidden = true; const c = $('#dom-cross'); if (c) c.style.opacity = 0; });
+const pickHouse = e => { const g = e.target.closest('.hrow'); if (g) openHistory(g.dataset.id); };
+domSvg.addEventListener('click', pickHouse);
+domSvg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickHouse(e); } });
+
+/* ---------- Plan a rzeczywistość ---------- */
+let hiG = null;
+function tickList(j0, j1, W) {
+  const R = j1 - j0, narrow = W < 520;
+  const stepH = R <= 1440 ? (narrow ? 6 : 3) : R <= 4320 ? (narrow ? 24 : 12) : (narrow ? 48 : 24);
+  const start = new Date(jMs(j0)); start.setHours(0, 0, 0, 0);
+  const out = [];
+  for (const d = new Date(start); d.getTime() <= jMs(j1); d.setHours(d.getHours() + stepH)) {
+    const j = HIST - (NOW_MS - d.getTime()) / 60000;
+    if (j >= j0) out.push({ j, label: d.getHours() === 0 ? dayLabel(d) : fmtT(d.getHours() * 60), bold: d.getHours() === 0 });
+  }
+  return out;
+}
+function runs(arr, j0, j1) {
+  const out = []; let s = -1;
+  for (let j = j0; j <= j1; j++) { if (arr[j] && s < 0) s = j; if ((!arr[j] || j === j1) && s >= 0) { out.push([s, arr[j] ? j : j - 1]); s = -1; } }
+  return out;
+}
+const evText = e => e.type === 'ovr' ? `Ręczna zmiana na termostacie: ${fmtC(e.v)}, do najbliższego punktu planu` : `Otwarte okno (${e.dur} min), grzanie wstrzymane`;
+function renderHistory() {
+  const r = roomById(ov.room), S = SIM[r.id], j1 = HIST, j0 = HIST - ov.range;
+  renderRoomList($('#hi-rooms'), ov.room);
+  $('#hi-name').textContent = r.name;
+  document.querySelectorAll('[data-range]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.range === ov.range));
+  let heatMin = 0, starts = 0, dev = 0;
+  for (let j = j0; j <= j1; j++) { heatMin += S.heat[j]; if (j > j0 && S.heat[j] && !S.heat[j - 1]) starts++; dev += Math.abs(S.meas[j] - S.sp[j]); }
+  dev /= (j1 - j0 + 1);
+  const evs = S.events.filter(e => e.j >= j0 && e.j <= j1);
+  $('#hi-stats').innerHTML = [
+    ['Czas grzania', `${Math.floor(heatMin / 60)} h ${pad(heatMin % 60)} min`],
+    ['Załączenia', String(starts)],
+    ['Średnio od zadanej', `± ${fmtN(dev, 2)}°`],
+    ['Odstępstwa od planu', String(evs.length)],
+  ].map(([k, v]) => `<div class="stat"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+  $('#hi-legend').innerHTML = `<span><i class="lg-line" style="--rc:var(${r.c})"></i>zmierzona</span><span><i class="lg-sp"></i>zadana (faktycznie)</span><span><i class="lg-plan"></i>wg planu</span><span><i class="lg-heat"></i>grzanie (hvac_action)</span>`;
+  $('#hi-events').innerHTML = evs.length ? evs.map(e => `<li><span class="when">${fmtDT(jMs(e.j))}</span><span>${evText(e)}</span></li>`).join('') : `<li class="empty">Brak. Termostat trzymał się planu.</li>`;
+
+  const svg = $('#hi-svg'), W = Math.max(280, $('#hi-wrap').clientWidth), CH = W < 520 ? 220 : 270, H = CH + 34;
+  const m = { l: 38, r: 14, t: 24, b: 26 };
+  let lo = Infinity, hi = -Infinity;
+  for (let j = j0; j <= j1; j++) { lo = Math.min(lo, S.meas[j], S.sp[j], S.plan[j]); hi = Math.max(hi, S.meas[j], S.sp[j], S.plan[j]); }
+  lo = Math.floor(lo - .5); hi = Math.ceil(hi + .5);
+  const x = j => m.l + (j - j0) / (j1 - j0) * (W - m.l - m.r), y = v => m.t + (hi - v) / (hi - lo) * (CH - m.t - m.b);
+  hiG = { W, m, j0, j1, x, ix: px => j0 + (px - m.l) / (W - m.l - m.r) * (j1 - j0) };
+  let s = '';
+  const hr = runs(S.heat, j0, j1);
+  for (const [a, b] of hr) s += `<rect x="${x(a)}" y="${m.t}" width="${Math.max(1, x(b + 1) - x(a))}" height="${CH - m.t - m.b}" style="fill:var(--heat-soft)"/>`;
+  const ys = hi - lo > 7 ? 2 : 1;
+  for (let v = lo; v <= hi; v += ys) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l - 7}" y="${y(v) + 4}" text-anchor="end">${v}°</text>`;
+  for (const tk of tickList(j0, j1, W)) {
+    const tx = x(tk.j);
+    s += `<line class="grid" x1="${tx}" x2="${tx}" y1="${m.t}" y2="${CH - m.b}" ${tk.bold ? 'style="stroke:var(--muted);opacity:.5"' : ''}/>`;
+    if (tx > m.l + 18 && tx < W - m.r - 18) s += `<text class="ax${tk.bold ? ' b' : ''}" x="${tx}" y="${CH - 8}" text-anchor="middle">${tk.label}</text>`;
+  }
+  const stepPath = arr => { let d = `M${x(j0)},${y(arr[j0])}`; for (let j = j0 + 1; j <= j1; j++) if (arr[j] !== arr[j - 1]) d += `H${x(j)}V${y(arr[j])}`; return d + `H${x(j1)}`; };
+  s += `<path d="${stepPath(S.plan)}" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<path d="${stepPath(S.sp)}" fill="none" style="stroke:var(--ink)" stroke-width="1.5"/>`;
+  const st = Math.max(1, Math.floor((j1 - j0) / (W * 1.5)));
+  let d = `M${x(j0)},${y(S.meas[j0])}`;
+  for (let j = j0 + st; j <= j1; j += st) d += `L${x(j).toFixed(1)},${y(S.meas[j]).toFixed(1)}`;
+  s += `<path d="${d}" fill="none" style="stroke:var(${r.c})" stroke-width="2.2" stroke-linejoin="round"/>`;
+  for (const e of evs) {
+    const ex = x(e.j), lbl = e.type === 'ovr' ? `ręcznie ${fmtC(e.v)}` : 'okno', right = ex > W - 90;
+    s += `<line x1="${ex}" x2="${ex}" y1="${m.t - 6}" y2="${CH - m.b}" style="stroke:var(--accent)" stroke-dasharray="2 3"/><circle cx="${ex}" cy="${m.t - 8}" r="4" style="fill:var(--accent)"/><text x="${right ? ex - 7 : ex + 7}" y="${m.t - 4.5}" text-anchor="${right ? 'end' : 'start'}" style="fill:var(--accent);font:600 11px var(--f-body)">${lbl}</text>`;
+  }
+  const sy = CH + 4;
+  s += `<text class="ax" x="${m.l - 7}" y="${sy + 11}" text-anchor="end">grz.</text>`;
+  s += `<rect x="${m.l}" y="${sy}" width="${W - m.l - m.r}" height="14" rx="3" style="fill:var(--surface-2)"/>`;
+  for (const [a, b] of hr) s += `<rect x="${x(a)}" y="${sy}" width="${Math.max(1, x(b + 1) - x(a))}" height="14" style="fill:var(--heat)"/>`;
+  s += `<line id="hi-cross" x1="0" x2="0" y1="${m.t}" y2="${sy + 14}" style="stroke:var(--ink);opacity:0"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.innerHTML = s;
+  $('#hi-tip').hidden = true;
+}
+$('#hi-rooms').addEventListener('click', e => {
+  const b = e.target.closest('.rbtn'); if (!b || b.dataset.id === ov.room) return;
+  ov.room = b.dataset.id; renderHistory();
+});
+document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => { ov.range = +b.dataset.range; renderHistory(); }));
+const hiSvg = $('#hi-svg');
+const hiMove = e => {
+  if (!hiG) return;
+  const [px] = svgPoint(hiSvg, e, hiG.W), tip = $('#hi-tip'), cross = $('#hi-cross');
+  if (!cross) return;
+  if (px < hiG.m.l || px > hiG.W - hiG.m.r) { tip.hidden = true; cross.style.opacity = 0; return; }
+  const j = clamp(Math.round(hiG.ix(px)), hiG.j0, hiG.j1), S = SIM[ov.room], cx = hiG.x(j);
+  cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.style.opacity = .35;
+  const manual = S.sp[j] !== S.plan[j];
+  tip.innerHTML = `<div class="t">${fmtDT(jMs(j))}</div>
+    <div class="r"><span class="n">zmierzona</span><span>${fmtC(S.meas[j])}</span></div>
+    <div class="r"><span class="n">zadana${manual ? ' (ręcznie)' : ''}</span><span>${fmtC(S.sp[j])}</span></div>
+    <div class="r"><span class="n">wg planu</span><span>${fmtC(S.plan[j])}</span></div>
+    <div class="r"><span class="n">grzanie</span><span>${S.heat[j] ? 'tak' : 'nie'}</span></div>
+    <div class="r"><span class="n">na zewnątrz</span><span>${fmtC(tOut[j + WARM])}</span></div>`;
+  tip.hidden = false; placeTip(tip, $('#hi-wrap'), cx * hiSvg.getBoundingClientRect().width / hiG.W);
+};
+hiSvg.addEventListener('pointermove', hiMove);
+hiSvg.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') hiMove(e); });
+hiSvg.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; $('#hi-tip').hidden = true; const c = $('#hi-cross'); if (c) c.style.opacity = 0; });
+
+/* ---------- start ---------- */
+function renderAll() { loadTempColors(); renderEditorCard(); renderOverviewCard(); }
+$('#reset').addEventListener('click', () => { sched = clone(DEFAULTS); save(); ed.sel = null; renderAll(); toast('Przywrócono przykładowy plan'); });
+
+const ro = (el, fn) => { let raf = 0; new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!drag) fn(); }); }).observe(el); };
+ro($('#card-ed'), () => { renderEditorChart(); renderWeek(); });
+ro($('#card-ov'), renderOverviewCard);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
+new MutationObserver(renderAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+renderAll();
+})();
+</script>

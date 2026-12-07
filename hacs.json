@@ -1,0 +1,7 @@
+{
+  "name": "Termoplan",
+  "homeassistant": "2026.12.0",
+  "zip_release": true,
+  "filename": "termoplan.zip",
+  "render_readme": true
+}

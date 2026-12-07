@@ -1,0 +1,98 @@
+# Development instance: three virtual rooms driven by generic_thermostat. A dedicated simulator
+# integration with realistic (and misbehaving) TRVs replaces the input helpers in milestone M2.
+default_config:
+
+logger:
+  default: info
+  logs:
+    custom_components.termoplan: debug
+
+homeassistant:
+  name: Termoplan dev
+  unit_system: metric
+  time_zone: Europe/Warsaw
+  country: PL
+  language: pl
+
+input_boolean:
+  salon_heater:
+    name: Grzanie salon
+  sypialnia_heater:
+    name: Grzanie sypialnia
+  lazienka_heater:
+    name: Grzanie łazienka
+
+input_number:
+  salon_temp:
+    name: Temperatura salon
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 20.5
+    unit_of_measurement: "°C"
+  sypialnia_temp:
+    name: Temperatura sypialnia
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 18.4
+    unit_of_measurement: "°C"
+  lazienka_temp:
+    name: Temperatura łazienka
+    min: 5
+    max: 30
+    step: 0.1
+    initial: 21.0
+    unit_of_measurement: "°C"
+
+template:
+  - sensor:
+      - name: Salon temperatura
+        unique_id: dev_salon_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.salon_temp') }}"
+      - name: Sypialnia temperatura
+        unique_id: dev_sypialnia_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.sypialnia_temp') }}"
+      - name: Łazienka temperatura
+        unique_id: dev_lazienka_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('input_number.lazienka_temp') }}"
+
+climate:
+  - platform: generic_thermostat
+    name: Salon głowica
+    unique_id: dev_salon_trv
+    heater: input_boolean.salon_heater
+    target_sensor: sensor.salon_temperatura
+    min_temp: 5
+    max_temp: 30
+    target_temp: 20
+    target_temp_step: 0.5
+  - platform: generic_thermostat
+    name: Sypialnia głowica
+    unique_id: dev_sypialnia_trv
+    heater: input_boolean.sypialnia_heater
+    target_sensor: sensor.sypialnia_temperatura
+    min_temp: 5
+    max_temp: 30
+    target_temp: 18
+    target_temp_step: 0.5
+  - platform: generic_thermostat
+    name: Łazienka podłogówka
+    unique_id: dev_lazienka_floor
+    heater: input_boolean.lazienka_heater
+    target_sensor: sensor.lazienka_temperatura
+    min_temp: 5
+    max_temp: 30
+    target_temp: 21
+    target_temp_step: 0.5
+
+termoplan:

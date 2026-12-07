@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "minimumReleaseAge": "14 days",
+  "rangeStrategy": "pin",
+  "packageRules": [
+    {
+      "description": "Core, its test harness and the dev container move together.",
+      "groupName": "Home Assistant",
+      "matchPackageNames": [
+        "homeassistant",
+        "pytest-homeassistant",
+        "home-assistant-frontend",
+        "ghcr.io/home-assistant/home-assistant"
+      ]
+    },
+    {
+      "description": "typescript-eslint supports only TypeScript < 6.1; bump them together.",
+      "groupName": "TypeScript toolchain",
+      "matchPackageNames": ["typescript", "typescript-eslint"]
+    }
+  ]
+}

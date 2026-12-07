@@ -1,0 +1,90 @@
+[project]
+name = "termoplan"
+version = "0.0.0"
+description = "Weekly heating schedules for Home Assistant: integration and dashboard cards."
+readme = "README.md"
+requires-python = ">=3.14.2"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  # Official test harness published by Home Assistant core, pinned to the same core release.
+  "pytest-homeassistant==2026.12.0",
+  # Requirements of core components Termoplan depends on, at the versions core 2026.12.0 pins.
+  "home-assistant-frontend==20261125.4",
+  "SQLAlchemy==2.1.9",
+  "fnv-hash-fast==2.0.3",
+  "psutil-home-assistant==0.0.1",
+  "pytest-cov==7.1.0",
+  "hypothesis==6.170.17",
+  "mypy==2.4.1",
+  "ruff==0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+src = ["custom_components", "tests"]
+extend-exclude = ["frontend", "dev/config/.storage"]
+
+[tool.ruff.lint]
+select = [
+  "A", "ASYNC", "B", "BLE", "C4", "D", "DTZ", "E", "EM", "F", "FBT", "G", "I", "ISC",
+  "LOG", "N", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "RET", "RSE", "RUF", "S", "SIM",
+  "SLF", "T20", "TC", "TID", "TRY", "UP", "W",
+]
+ignore = [
+  "D202",   # blank line after function docstring (conflicts with formatter)
+  "PLR0913", # HA callbacks have fixed, wide signatures
+  "TRY003", # long messages in exceptions are fine when not user-facing
+  "EM101",
+  "EM102",
+  "TC001",  # Home Assistant style: plain imports for annotations
+  "TC002",
+  "TC003",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "D", "SLF001", "FBT001"]
+"dev/**" = ["D", "S311", "PLR2004"]
+"scripts/**" = ["T20", "S603", "S607"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"homeassistant.components.climate.const.ATTR_TEMPERATURE".msg = "Use homeassistant.const.ATTR_TEMPERATURE."
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components.termoplan"]
+combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-self", "truthy-bool", "possibly-undefined"]
+explicit_package_bases = true
+mypy_path = "."
+packages = ["custom_components.termoplan", "tests", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--strict-markers --strict-config -p no:cacheprovider"
+xfail_strict = true
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.coverage.run]
+branch = true
+source = ["custom_components/termoplan"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload"]

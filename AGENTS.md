@@ -1,0 +1,47 @@
+# Termoplan: rules for contributors and coding agents
+
+Termoplan is a Home Assistant custom integration (`custom_components/termoplan`, Python 3.14) plus
+two dashboard cards (`frontend/`, TypeScript + Lit) shipped inside the integration. It plans and
+applies weekly heating setpoints per room. It controls real heating in real homes, so correctness
+beats speed.
+
+## Golden rules
+- `make check` must be green before anything is called done (ruff, ruff format, mypy --strict,
+  pytest with coverage, tsc, eslint, prettier, vitest, build). Report the actual output.
+- The UX spec is `docs/mockup/termoplan.html`. Deviations need a reason in an ADR (`docs/adr/`).
+- Schedule semantics live in `spec/`. Python (`custom_components/termoplan/model/`) and TypeScript
+  (`frontend/src/core/`) must both pass every vector in `spec/vectors/`. Change the spec first,
+  then both implementations.
+- `model/` and `frontend/src/core/` are pure: no Home Assistant, DOM or Lit imports (enforced by
+  lint). Put all logic that can be pure there and test it exhaustively.
+- Nothing may send commands to devices unless the global `observation_only` option is off **and**
+  the room's control switch is on. Observation-only builds must not contain command code at all.
+- Temperatures are compared as integer tenths (`to_tenths`), never as floats.
+- All schedule time maths uses the Home Assistant server time zone, never the browser's.
+
+## Python conventions (follow Home Assistant core)
+- Async only; never block the event loop. Database work goes through the recorder executor.
+- Typed everywhere; `mypy --strict` clean. No `Any` where a real type exists.
+- Small `try` blocks around the call that raises. No `str(err)` in translated exceptions.
+- Constants used by more than one module go in `const.py`.
+- Comments explain why, not what. No section-divider comments.
+- Tests: typed parameters, `pytest.mark.parametrize` with `pytest.param(..., id=...)`, no
+  branching in tests, syrupy snapshots for large outputs, `freezer` for time.
+
+## Frontend conventions
+- TypeScript strict (see `tsconfig.json`); typescript-eslint `strictTypeChecked`. No `any`, no
+  non-null assertions to silence the compiler.
+- Lit templates only; never assign `innerHTML` with data.
+- Colours come from Home Assistant theme variables, so light and dark themes both work.
+- Every user-visible string goes through `i18n/` (English source, Polish translation).
+- Layout uses container queries; cards must work from 300 px to full width, with touch and keyboard.
+
+## Tooling
+- Python deps: `uv` (`uv sync --locked`). Test harness: official `pytest-homeassistant`, pinned to
+  the same core release as `homeassistant` (see ADR 0001).
+- Frontend deps: `npm ci` in `frontend/`. Versions are pinned exactly; Renovate waits 14 days.
+- Local Home Assistant: `make dev` (http://localhost:18123, user `dev`, password `dev`).
+
+## Process
+- Never push, tag or publish without the maintainer's explicit request.
+- Update `CHANGELOG.md` with every user-visible change.
