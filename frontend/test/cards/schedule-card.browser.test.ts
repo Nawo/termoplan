@@ -1,0 +1,575 @@
+/**
+ * The schedule card in a real browser, against a fake Home Assistant connection: rendering,
+ * dragging, keyboard, the point list, copying, saving, conflicts and error states.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import "../harness/ha-stub";
+import "../../src/cards/schedule/schedule-card";
+import type { ScheduleCard } from "../../src/cards/schedule/schedule-card";
+import { withDay } from "../../src/core/editing";
+import { dumpWeek, type Week } from "../../src/core/schedule";
+import type { HassEntity, HomeAssistant } from "../../src/data/hass";
+import { SAVE_DELAY_MS } from "../../src/data/session";
+import type { DayChart } from "../../src/ui/day-chart";
+import type { WeekStrip } from "../../src/ui/week-strip";
+import { FakeConnection, haError, INFO, roomMessage } from "../data/fake-connection";
+import { applyTheme } from "../harness/ha-stub";
+
+// Monday 2027-01-04, 05:00 in Warsaw.
+const NOW = Date.UTC(2027, 0, 4, 4, 0);
+const DAY = [
+  { minute: 0, tenths: 180 },
+  { minute: 360, tenths: 210 },
+  { minute: 1320, tenths: 180 },
+] as const;
+const WEEK: Week = [DAY, DAY, DAY, DAY, DAY, DAY, DAY];
+
+const TWO_ROOMS = {
+  ...INFO,
+  rooms: [
+    ...INFO.rooms,
+    {
+      key: "biuro",
+      name: "Biuro",
+      color: null,
+      climate: ["climate.biuro"],
+      temperature: "sensor.biuro",
+      heating: "switch.biuro",
+    },
+  ],
+};
+
+function states(): Record<string, HassEntity> {
+  return {
+    "climate.salon": {
+      entity_id: "climate.salon",
+      state: "heat",
+      attributes: {
+        temperature: 20,
+        current_temperature: 20.5,
+        hvac_action: "heating",
+        min_temp: 5,
+        max_temp: 30,
+      },
+    },
+    "climate.biuro": { entity_id: "climate.biuro", state: "heat", attributes: { temperature: 19 } },
+    "sensor.biuro": { entity_id: "sensor.biuro", state: "19.4", attributes: {} },
+    "switch.biuro": { entity_id: "switch.biuro", state: "off", attributes: {} },
+  };
+}
+
+/** The value, or a test failure naming what is missing. */
+function must<T>(value: T | null | undefined, what = "element"): T {
+  if (value === null || value === undefined) {
+    throw new Error(`missing ${what}`);
+  }
+  return value;
+}
+
+interface Mounted {
+  card: ScheduleCard;
+  root: ShadowRoot;
+  connection: FakeConnection;
+  toasts: string[];
+}
+
+const mounted: HTMLElement[] = [];
+
+async function mount(
+  options: {
+    config?: Record<string, unknown>;
+    info?: unknown;
+    rooms?: unknown[];
+    width?: number;
+  } = {},
+): Promise<Mounted> {
+  const connection = new FakeConnection();
+  let rev = 3;
+  connection.reply = () => Promise.resolve({ rev: ++rev });
+  const card = document.createElement("termoplan-schedule-card");
+  card.style.display = "block";
+  card.style.width = `${String(options.width ?? 820)}px`;
+  card.setConfig({ type: "custom:termoplan-schedule-card", ...options.config });
+  document.body.append(card);
+  mounted.push(card);
+  const toasts: string[] = [];
+  card.addEventListener("hass-notification", (event) => {
+    toasts.push((event as CustomEvent<{ message: string }>).detail.message);
+  });
+  const hass: HomeAssistant = {
+    connection,
+    language: "pl",
+    locale: { language: "pl", time_format: "24" },
+    states: states(),
+  };
+  card.hass = hass;
+  await vi.waitFor(() => {
+    expect(connection.push).not.toBeNull();
+  });
+  const rooms = options.rooms ?? [roomMessage("salon", 3, WEEK)];
+  connection.push?.({
+    type: "config",
+    info: options.info ?? INFO,
+    rooms: Object.fromEntries(rooms.map((room) => [(room as { key: string }).key, room])),
+  });
+  await settle(card);
+  return { card, root: must(card.shadowRoot, "shadow root"), connection, toasts };
+}
+
+async function settle(card: ScheduleCard): Promise<void> {
+  await card.updateComplete;
+  const children =
+    card.shadowRoot?.querySelectorAll<DayChart | WeekStrip>(
+      "termoplan-day-chart, termoplan-week-strip",
+    ) ?? [];
+  await Promise.all([...children].map((child) => child.updateComplete));
+  await card.updateComplete;
+}
+
+function chart(root: ShadowRoot): ShadowRoot {
+  const element = root.querySelector("termoplan-day-chart");
+  return must(element?.shadowRoot, "chart");
+}
+
+function lastSaved(connection: FakeConnection): Record<string, unknown> | undefined {
+  return connection.sent.filter((m) => m["type"] === "termoplan/schedule/set").at(-1);
+}
+
+function savedMonday(connection: FakeConnection): unknown {
+  return (lastSaved(connection)?.["week"] as Record<string, unknown> | undefined)?.["mon"];
+}
+
+beforeEach(() => {
+  applyTheme("light");
+  vi.useFakeTimers({
+    toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
+  vi.setSystemTime(NOW);
+});
+
+afterEach(() => {
+  for (const element of mounted.splice(0)) {
+    element.remove();
+  }
+  vi.useRealTimers();
+});
+
+describe("rendering", () => {
+  it("shows the room, today's plan and the week", async () => {
+    const { root } = await mount({
+      rooms: [
+        {
+          ...roomMessage("salon", 3, WEEK),
+          next: { at: "2027-01-04T05:00:00+00:00", tenths: 210 },
+        },
+      ],
+    });
+
+    expect(root.querySelector(".roomlist")).toBeNull();
+    const status = must(root.querySelector(".status")?.textContent).replace(/\s+/g, " ").trim();
+    expect(status).toBe("20,5° grzeje cel teraz 18,0° potem 21,0° o 06:00 climate.salon");
+    expect(root.querySelector(".dayline h3")?.textContent).toBe("poniedziałek (dziś)");
+    expect(chart(root).querySelectorAll(".pt")).toHaveLength(3);
+    expect(chart(root).querySelector(".now-t")?.textContent).toBe("teraz 05:00");
+    expect(root.querySelectorAll(".prow")).toHaveLength(3);
+    expect(root.querySelector(".obs")?.textContent).toContain("Tryb obserwacji");
+  });
+
+  it("lists rooms and switches between them", async () => {
+    const { card, root } = await mount({
+      info: TWO_ROOMS,
+      rooms: [roomMessage("salon", 3, WEEK), roomMessage("biuro", 1)],
+    });
+    const buttons = root.querySelectorAll<HTMLButtonElement>(".rbtn");
+
+    expect([...buttons].map((b) => b.querySelector(".tv")?.textContent)).toEqual([
+      "20,5°",
+      "19,4°",
+    ]);
+    buttons[1]?.click();
+    await settle(card);
+
+    expect(root.querySelector(".rbtn[aria-checked=true]")?.textContent).toContain("Biuro");
+    expect(root.querySelector(".pill")?.textContent).toBe("czeka");
+    expect(root.querySelectorAll(".prow")).toHaveLength(1);
+  });
+
+  it("respects the card's room list and default room", async () => {
+    const { root } = await mount({
+      info: TWO_ROOMS,
+      rooms: [roomMessage("salon", 3, WEEK), roomMessage("biuro", 1)],
+      config: { rooms: ["biuro"], default_room: "biuro" },
+    });
+    expect(root.querySelector(".roomlist")).toBeNull();
+    expect(root.querySelector(".status .ents")?.textContent).toBe("climate.biuro");
+  });
+
+  it("uses six-hour ticks on narrow cards", async () => {
+    const { root } = await mount({ width: 360 });
+    const labels = [...chart(root).querySelectorAll("text.ax")].map((t) => t.textContent);
+    expect(labels).toContain("6");
+    expect(labels).not.toContain("03:00");
+  });
+});
+
+describe("editing on the chart", () => {
+  it("drags a point and saves after the drag", async () => {
+    const { card, root, connection } = await mount();
+    const svg = must(chart(root).querySelector("svg"));
+    const point = must(chart(root).querySelectorAll(".pt circle.dot")[1]);
+    const start = point.getBoundingClientRect();
+    const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    const pointer = { pointerId: 1, bubbles: true, composed: true, button: 0 };
+
+    const cx = start.x + start.width / 2;
+    const cy = start.y + start.height / 2;
+    point.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, clientX: cx, clientY: cy }));
+    // One hour to the right and two degrees up: the time axis spans the width minus the margins
+    // (38 + 14 px), the value axis 10–26 °C over the height minus the margins (26 + 28 px).
+    const dx = (60 / 1440) * (svg.viewBox.baseVal.width - 52) * scale;
+    const dy = (20 / 160) * (290 - 54) * scale;
+    svg.dispatchEvent(
+      new PointerEvent("pointermove", {
+        ...pointer,
+        clientX: cx + dx,
+        clientY: cy - dy,
+      }),
+    );
+    await settle(card);
+    expect(root.querySelectorAll<HTMLInputElement>(".prow input[type=time]")[1]?.value).toBe(
+      "07:00",
+    );
+    expect(lastSaved(connection)).toBeUndefined();
+
+    svg.dispatchEvent(new PointerEvent("pointerup", pointer));
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(savedMonday(connection)).toEqual([
+      { minute: 0, tenths: 180 },
+      { minute: 420, tenths: 230 },
+      { minute: 1320, tenths: 180 },
+    ]);
+    expect(lastSaved(connection)?.["base_rev"]).toBe(3);
+  });
+
+  it("moves, raises and removes the focused point with the keyboard", async () => {
+    const { card, root, connection } = await mount();
+    const point = must(chart(root).querySelectorAll<SVGGElement>(".pt")[1]);
+    point.focus();
+    await settle(card);
+    const key = (k: string, shiftKey = false) => {
+      (chart(root).activeElement ?? point).dispatchEvent(
+        new KeyboardEvent("keydown", { key: k, shiftKey, bubbles: true, composed: true }),
+      );
+    };
+
+    key("ArrowRight", true);
+    await settle(card);
+    key("ArrowUp");
+    await settle(card);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(savedMonday(connection)).toEqual([
+      { minute: 0, tenths: 180 },
+      { minute: 420, tenths: 215 },
+      { minute: 1320, tenths: 180 },
+    ]);
+    expect(chart(root).activeElement?.getAttribute("data-index")).toBe("1");
+
+    key("Delete");
+    await settle(card);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(savedMonday(connection)).toEqual([
+      { minute: 0, tenths: 180 },
+      { minute: 1320, tenths: 180 },
+    ]);
+  });
+
+  it("adds a point with a double click and refuses one on top of another", async () => {
+    const { card, root, connection, toasts } = await mount();
+    const svg = must(chart(root).querySelector("svg"));
+    const rect = svg.getBoundingClientRect();
+    const scale = rect.width / svg.viewBox.baseVal.width;
+    const x = (minute: number) =>
+      rect.x + (38 + (minute / 1440) * (svg.viewBox.baseVal.width - 52)) * scale;
+    const y = rect.y + 150 * scale;
+
+    svg.dispatchEvent(new MouseEvent("dblclick", { clientX: x(720), clientY: y, bubbles: true }));
+    await settle(card);
+    svg.dispatchEvent(new MouseEvent("dblclick", { clientX: x(721), clientY: y, bubbles: true }));
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect((savedMonday(connection) as unknown[]).length).toBe(4);
+    expect(toasts).toEqual(["W tym miejscu jest już punkt"]);
+  });
+});
+
+describe("the point list", () => {
+  it("edits times and values", async () => {
+    const { card, root, connection, toasts } = await mount();
+    const rows = () => root.querySelectorAll(".prow");
+    const time = (row: number) =>
+      must(rows()[row]?.querySelector<HTMLInputElement>("input[type=time]"));
+    const value = (row: number) =>
+      must(rows()[row]?.querySelector<HTMLInputElement>("input[inputmode=decimal]"));
+
+    time(2).value = "05:30";
+    time(2).dispatchEvent(new Event("change"));
+    await settle(card);
+    expect(
+      [...rows()].map((r) => r.querySelector<HTMLInputElement>("input[type=time]")?.value),
+    ).toEqual(["00:00", "05:30", "06:00"]);
+
+    time(1).value = "06:00";
+    time(1).dispatchEvent(new Event("change"));
+    await settle(card);
+    expect(toasts.at(-1)).toBe("Punkt o 06:00 już istnieje");
+    expect(time(1).value).toBe("05:30");
+
+    value(2).value = "22,3";
+    value(2).dispatchEvent(new Event("change"));
+    await settle(card);
+    expect(value(2).value).toBe("22,5");
+    value(2).value = "abc";
+    value(2).dispatchEvent(new Event("change"));
+    await settle(card);
+    expect(value(2).value).toBe("22,5");
+
+    rows()[0]?.querySelectorAll<HTMLButtonElement>(".ib")[1]?.click();
+    await settle(card);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(savedMonday(connection)).toEqual([
+      { minute: 0, tenths: 185 },
+      { minute: 330, tenths: 180 },
+      { minute: 360, tenths: 225 },
+    ]);
+    expect(time(0).disabled).toBe(true);
+  });
+
+  it("adds in the largest gap and removes points", async () => {
+    const { card, root, connection, toasts } = await mount();
+    root.querySelector<HTMLButtonElement>(".b-points .box-head .btn")?.click();
+    await settle(card);
+    expect(
+      root.querySelectorAll(".prow")[2]?.querySelector<HTMLInputElement>("input[type=time]")?.value,
+    ).toBe("14:00");
+
+    root.querySelectorAll(".prow")[1]?.querySelector<HTMLButtonElement>(".del")?.click();
+    await settle(card);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(savedMonday(connection)).toEqual([
+      { minute: 0, tenths: 180 },
+      { minute: 840, tenths: 210 },
+      { minute: 1320, tenths: 180 },
+    ]);
+    expect(toasts).toEqual(["Usunięto punkt"]);
+  });
+});
+
+describe("week and copying", () => {
+  it("chooses a day in the week strip and copies it to workdays", async () => {
+    const changed = withDay(WEEK, 6, [{ minute: 0, tenths: 160 }]);
+    const { card, root, connection, toasts } = await mount({
+      rooms: [roomMessage("salon", 3, changed)],
+    });
+    const week = must(root.querySelector("termoplan-week-strip")?.shadowRoot);
+    week
+      .querySelectorAll<SVGGElement>(".row")[6]
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await settle(card);
+    expect(root.querySelector(".dayline h3")?.textContent).toBe("niedziela");
+    expect(root.querySelector(".b-copy h3")?.textContent).toBe("Kopiuj plan z niedzieli na:");
+
+    root.querySelector<HTMLButtonElement>(".b-copy .btn.primary")?.click();
+    expect(toasts.at(-1)).toBe("Zaznacz dni, na które skopiować plan");
+    root.querySelectorAll<HTMLButtonElement>(".b-copy .btn.link")[0]?.click();
+    await settle(card);
+    root.querySelector<HTMLButtonElement>(".b-copy .btn.primary")?.click();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(toasts.at(-1)).toBe("Skopiowano na: Pn, Wt, Śr, Cz, Pt");
+    const sunday = changed[6];
+    expect(lastSaved(connection)?.["week"]).toEqual(
+      dumpWeek([sunday, sunday, sunday, sunday, sunday, WEEK[5], sunday]),
+    );
+  });
+});
+
+describe("saving and conflicts", () => {
+  it("shows the save state", async () => {
+    const { card, root, connection } = await mount();
+    let release: (value: unknown) => void = () => undefined;
+    connection.reply = () => new Promise((resolve) => (release = resolve));
+    root.querySelectorAll(".prow")[1]?.querySelectorAll<HTMLButtonElement>(".ib")[1]?.click();
+    await settle(card);
+    expect(root.querySelector(".save")?.textContent).toBe("Niezapisane zmiany");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    await settle(card);
+    expect(root.querySelector(".save")?.textContent).toBe("Zapisywanie…");
+    release({ rev: 4 });
+    await vi.advanceTimersByTimeAsync(0);
+    await settle(card);
+    expect(root.querySelector(".save")?.textContent).toBe("Zapisano");
+  });
+
+  it("reports a failed save and retries", async () => {
+    const { card, root, connection } = await mount();
+    connection.reply = () => haError("unauthorized", "no");
+    root.querySelectorAll(".prow")[1]?.querySelectorAll<HTMLButtonElement>(".ib")[1]?.click();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    await settle(card);
+    expect(root.querySelector(".save")?.textContent).toContain(
+      "plany mogą zmieniać tylko administratorzy",
+    );
+    connection.reply = () => Promise.resolve({ rev: 9 });
+    root.querySelector<HTMLButtonElement>(".save .btn")?.click();
+    await vi.advanceTimersByTimeAsync(0);
+    await settle(card);
+    expect(root.querySelector(".save")?.textContent).toBe("Zapisano");
+  });
+
+  it("lets the user resolve a conflicting change made elsewhere", async () => {
+    const { card, root, connection } = await mount();
+    root.querySelectorAll(".prow")[1]?.querySelectorAll<HTMLButtonElement>(".ib")[1]?.click();
+    await settle(card);
+    const theirs = withDay(WEEK, 0, [{ minute: 0, tenths: 170 }]);
+    connection.push?.({ type: "room", room: roomMessage("salon", 4, theirs) });
+    await settle(card);
+
+    const notice = root.querySelector(".notice.warn");
+    expect(notice?.textContent).toContain("Plan na: poniedziałek zmieniono");
+    notice?.querySelector<HTMLButtonElement>(".btn.primary")?.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lastSaved(connection)?.["base_rev"]).toBe(4);
+    expect(savedMonday(connection)).toEqual([
+      { minute: 0, tenths: 180 },
+      { minute: 360, tenths: 215 },
+      { minute: 1320, tenths: 180 },
+    ]);
+  });
+});
+
+describe("states", () => {
+  it("is read-only for users who may not edit", async () => {
+    const { root } = await mount({ info: { ...INFO, can_edit: false } });
+    expect(root.textContent).toContain("Plany mogą zmieniać tylko administratorzy.");
+    expect(root.querySelector(".b-copy")).toBeNull();
+    expect(root.querySelector(".b-points .box-head .btn")).toBeNull();
+    expect(chart(root).querySelector(".pt")?.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("offers to create a plan for a room without one", async () => {
+    const { card, root, connection } = await mount({ rooms: [roomMessage("salon", null, null)] });
+    expect(root.textContent).toContain("Salon nie ma jeszcze planu.");
+    root.querySelector<HTMLButtonElement>(".notice .btn.primary")?.click();
+    await settle(card);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(lastSaved(connection)).toMatchObject({
+      base_rev: 0,
+      week: { mon: [{ minute: 0, tenths: 200 }] },
+    });
+  });
+
+  it("asks for a restart after an update of the integration", async () => {
+    const { root } = await mount({ info: { ...INFO, api_version: 2 } });
+    expect(root.querySelector("[role=alert]")?.textContent).toContain(
+      "Uruchom ponownie Home Assistant",
+    );
+  });
+
+  it("explains a missing integration", async () => {
+    const connection = new FakeConnection();
+    connection.subscribeError = { code: "unknown_command" };
+    const card = document.createElement("termoplan-schedule-card");
+    card.setConfig({ type: "custom:termoplan-schedule-card" });
+    document.body.append(card);
+    mounted.push(card);
+    card.hass = { connection, language: "pl", locale: { language: "pl" }, states: {} };
+    await vi.waitFor(async () => {
+      await card.updateComplete;
+      expect(card.shadowRoot?.textContent).toContain(
+        "Integracja Termoplan nie jest skonfigurowana",
+      );
+    });
+  });
+
+  it("reports rooms the card refers to but the integration lacks", async () => {
+    const { root } = await mount({ config: { rooms: ["garaz"] } });
+    expect(root.textContent).toContain("Nie skonfigurowano pomieszczeń");
+  });
+
+  it("rejects an invalid configuration", () => {
+    const card = document.createElement("termoplan-schedule-card");
+    expect(() => {
+      card.setConfig({ type: "custom:termoplan-schedule-card", snap_minutes: 7 });
+    }).toThrow("Invalid Termoplan card configuration");
+  });
+});
+
+describe("layout", () => {
+  /** Boxes of rendered elements; zero-sized ones (hidden) are ignored. */
+  function boxes(elements: Iterable<Element>): DOMRect[] {
+    return [...elements]
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+  }
+  function overlapping(rects: DOMRect[]): [DOMRect, DOMRect][] {
+    const pairs: [DOMRect, DOMRect][] = [];
+    rects.forEach((a, i) => {
+      for (const b of rects.slice(i + 1)) {
+        if (
+          a.left < b.right - 0.5 &&
+          a.right > b.left + 0.5 &&
+          a.top < b.bottom - 0.5 &&
+          a.bottom > b.top + 0.5
+        ) {
+          pairs.push([a, b]);
+        }
+      }
+    });
+    return pairs;
+  }
+
+  const crowded = withDay(WEEK, 0, [
+    { minute: 0, tenths: 180 },
+    { minute: 300, tenths: 215 },
+    { minute: 330, tenths: 210 },
+    { minute: 360, tenths: 215 },
+    { minute: 1200, tenths: 260 },
+    { minute: 1410, tenths: 170 },
+  ]);
+
+  for (const width of [300, 360, 390, 440, 520, 620, 820, 1100, 1400]) {
+    it(`nothing overlaps or overflows at ${String(width)} px`, async () => {
+      const { card, root } = await mount({
+        width,
+        info: TWO_ROOMS,
+        rooms: [
+          {
+            ...roomMessage("salon", 3, crowded),
+            next: { at: "2027-01-04T05:00:00+00:00", tenths: 215 },
+          },
+          roomMessage("biuro", 1),
+        ],
+      });
+      await vi.advanceTimersByTimeAsync(50);
+      await settle(card);
+
+      const svg = chart(root);
+      expect(overlapping(boxes(svg.querySelectorAll("text.pl, text.now-t")))).toEqual([]);
+      expect(overlapping(boxes(svg.querySelectorAll("text.ax")))).toEqual([]);
+      for (const row of root.querySelectorAll(".prow")) {
+        expect(overlapping(boxes(row.querySelectorAll("input, button, .sw")))).toEqual([]);
+      }
+      const cardBox = card.getBoundingClientRect();
+      for (const element of root.querySelectorAll(".card-in *")) {
+        const r = element.getBoundingClientRect();
+        if (r.width > 0) {
+          expect(r.right).toBeLessThanOrEqual(cardBox.right + 0.5);
+        }
+      }
+      expect(overlapping(boxes(root.querySelectorAll(".rbtn")))).toEqual([]);
+    });
+  }
+});

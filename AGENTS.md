@@ -48,6 +48,11 @@ beats speed.
   the same core release as `homeassistant` (see ADR 0001).
 - Frontend deps: `npm ci` in `frontend/`. Versions are pinned exactly; Renovate waits 14 days.
 - Local Home Assistant: `make dev` (http://localhost:18123, user `dev`, password `dev`).
+- Frontend tests: `npm test` (unit and browser components in Chromium), `make visual`
+  (pixel baselines in the Playwright Docker image; `make visual-update` after an intended change,
+  then look at the images), `make e2e` (Playwright against `make dev`). See ADR 0004.
+- Cards show instants computed by the integration where it provides them; browser-side time maths
+  is for drawing the plan being edited (ADR 0002).
 
 ## Process
 - Never push, tag or publish without the maintainer's explicit request.

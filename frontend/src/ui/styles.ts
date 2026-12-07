@@ -1,0 +1,143 @@
+import { css } from "lit";
+
+/**
+ * Design tokens of the mockup mapped onto Home Assistant theme variables, so the cards follow the
+ * active theme (light or dark) and user themes.
+ */
+export const tokens = css`
+  :host {
+    --tp-ink: var(--primary-text-color, #16202b);
+    --tp-muted: var(--secondary-text-color, #5a6777);
+    --tp-line: var(--divider-color, #dce2e9);
+    --tp-surface: var(--ha-card-background, var(--card-background-color, #fff));
+    --tp-surface-2: var(--secondary-background-color, #eaeef3);
+    --tp-accent: var(--primary-color, #03a9f4);
+    --tp-accent-ink: var(--text-primary-color, #fff);
+    --tp-heat: var(--state-climate-heat-color, var(--deep-orange-color, #ff6f22));
+    --tp-now: var(--accent-color, #ff9800);
+    --tp-cold: var(--blue-color, #2196f3);
+    /* Neutral between cold and warm, visible on both light and dark cards. */
+    --tp-mid: color-mix(in srgb, var(--secondary-text-color, #727272) 35%, var(--tp-surface));
+    --tp-warm: var(--deep-orange-color, #ff6f22);
+    --tp-radius: 10px;
+  }
+`;
+
+/** Controls shared by the cards: buttons, chips, inputs, boxes. */
+export const controls = css`
+  * {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--tp-accent);
+    outline-offset: 2px;
+  }
+  .num-font {
+    font-variant-numeric: tabular-nums;
+  }
+  .sub {
+    color: var(--tp-muted);
+    font-size: 13px;
+  }
+  .btn {
+    border: 1px solid var(--tp-line);
+    background: var(--tp-surface);
+    border-radius: 9px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .btn:hover {
+    border-color: var(--tp-muted);
+  }
+  .btn.primary {
+    background: var(--tp-accent);
+    border-color: var(--tp-accent);
+    color: var(--tp-accent-ink);
+  }
+  .btn.link {
+    border: 0;
+    background: none;
+    color: var(--tp-muted);
+    text-decoration: underline;
+    padding: 4px;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--tp-line);
+    border-radius: 99px;
+    padding: 4px 10px;
+    cursor: pointer;
+    background: var(--tp-surface);
+    font-size: 12.5px;
+  }
+  .chip input {
+    accent-color: var(--tp-accent);
+    margin: 0;
+  }
+  .box {
+    border: 1px solid var(--tp-line);
+    border-radius: 12px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
+    min-width: 0;
+  }
+  .box-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  h3 {
+    font-weight: 500;
+    font-size: 14.5px;
+    margin: 0;
+  }
+  .notice {
+    padding: 10px 12px;
+    border-radius: var(--tp-radius);
+    background: var(--tp-surface-2);
+    font-size: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+  }
+  .notice.warn {
+    border-left: 3px solid var(--warning-color, #ffa600);
+  }
+  .notice.error {
+    border-left: 3px solid var(--error-color, #db4437);
+  }
+  @media (pointer: coarse) {
+    .btn {
+      padding: 9px 14px;
+    }
+    .chip {
+      padding: 7px 12px;
+    }
+  }
+`;

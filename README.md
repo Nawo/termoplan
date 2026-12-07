@@ -40,6 +40,24 @@ and a control switch (stored, without effect while Termoplan only observes). The
 (`termoplan/events`) records manual setpoint changes and what Termoplan would have commanded;
 diagnostics contain everything needed to analyse a room.
 
+## Schedule card
+Add the card from the dashboard editor ("Termoplan: heating schedule") or in YAML:
+
+```yaml
+type: custom:termoplan-schedule-card
+title: Heating schedule   # optional
+rooms: [living_room, bedroom]   # optional: which rooms, in this order (default: all)
+default_room: living_room       # optional
+snap_minutes: 5                 # dragging step: 1, 5, 10, 15 or 30
+temp_step: 0.5                  # temperature step: 0.1, 0.5 or 1
+```
+
+Drag points on the chart (5-minute and half-degree steps by default), double-click to add one,
+use the arrow keys and Delete on a selected point, or type exact times in the list; on a phone the
+list with − and + is the easiest. Changes save automatically. If someone changes the same day
+elsewhere at the same time, the card asks which version to keep. Updating the cards needs only a
+browser reload.
+
 ## Development
 Requirements: [uv](https://docs.astral.sh/uv/), Node.js 24+, Docker.
 

@@ -15,3 +15,7 @@ All notable changes to this project are documented here. The format follows
   for invalid YAML), schedules with revision history, room devices and entities, event log of
   manual changes and of what would be commanded, WebSocket API (`spec/api.md`), diagnostics,
   repairs, English and Polish translations. No code that sends commands to devices.
+- Schedule card (`custom:termoplan-schedule-card`): drag, keyboard and list editing, week view,
+  copying days, automatic saving with conflict resolution between browsers, visual card editor,
+  light and dark themes, phone to laptop layouts, Polish and English. Served with a no-cache loader,
+  so card updates need only a browser reload.

@@ -53,7 +53,7 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004", "D", "SLF001", "FBT001"]
+"tests/**" = ["S101", "PLR2004", "D", "SLF001", "FBT001", "PLR0917"]  # fixtures are positional
 "dev/**" = ["D", "S311", "PLR2004"]
 "scripts/**" = ["T20", "S603", "S607"]
 

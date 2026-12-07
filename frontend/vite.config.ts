@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vite";
 
 const outDir = fileURLToPath(new URL("../custom_components/termoplan/frontend", import.meta.url));
@@ -25,12 +26,54 @@ export default defineConfig(({ mode }) => ({
     },
   },
   test: {
-    include: ["src/**/*.test.ts", "test/**/*.test.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["src/**/*.test.ts", "test/**/*.test.ts"],
+          exclude: ["test/**/*.browser.test.ts", "test/**/*.visual.test.ts"],
+        },
+      },
+      {
+        // Components run in a real Chromium: layout, SVG geometry, pointer and keyboard events.
+        extends: true,
+        test: {
+          name: "browser",
+          include: ["test/**/*.browser.test.ts"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+      {
+        // Pixel baselines; run in the Playwright Docker image only (`make visual`), like CI.
+        extends: true,
+        test: {
+          name: "visual",
+          include: ["test/**/*.visual.test.ts"],
+          browser: {
+            enabled: true,
+            headless: true,
+            // Headless Chromium formats native time inputs in en-US whatever the locale; the
+            // baselines are about layout. The e2e tests show the real Polish browser.
+            provider: playwright({
+              contextOptions: { locale: "pl-PL", timezoneId: "Europe/Warsaw" },
+            }),
+            instances: [{ browser: "chromium" }],
+            viewport: { width: 1366, height: 1800 },
+          },
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
-      include: ["src/core/**/*.ts"],
+      include: ["src/core/**/*.ts", "src/data/**/*.ts", "src/i18n/**/*.ts"],
       exclude: ["src/**/*.test.ts"],
-      // The pure core mirrors the Python model, which is held to full branch coverage too.
+      // Logic without a DOM is held to full branch coverage, like the Python model.
       thresholds: { 100: true },
     },
   },

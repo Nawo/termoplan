@@ -40,6 +40,24 @@ zmiana, ręczna zmiana i przełącznik sterowania (zapisywany, bez skutku, dopó
 obserwuje). Dziennik zdarzeń (`termoplan/events`) zapisuje ręczne zmiany nastaw i to, co Termoplan
 by wysłał; diagnostyka zawiera wszystko, czego trzeba do analizy pokoju.
 
+## Karta harmonogramu
+Kartę dodasz w edytorze pulpitu („Termoplan: harmonogram ogrzewania”) albo w YAML:
+
+```yaml
+type: custom:termoplan-schedule-card
+title: Harmonogram ogrzewania   # opcjonalnie
+rooms: [salon, sypialnia]       # opcjonalnie: które pomieszczenia i w jakiej kolejności (domyślnie wszystkie)
+default_room: salon             # opcjonalnie
+snap_minutes: 5                 # krok przeciągania: 1, 5, 10, 15 lub 30
+temp_step: 0.5                  # krok temperatury: 0.1, 0.5 lub 1
+```
+
+Punkty przeciągasz na wykresie (domyślnie co 5 minut i co pół stopnia), dwuklik dodaje punkt,
+zaznaczony punkt przesuwasz strzałkami i usuwasz klawiszem Delete, a dokładną godzinę wpisujesz w
+liście; na telefonie najwygodniejsza jest lista z przyciskami − i +. Zmiany zapisują się same. Jeśli
+ktoś w tym samym czasie zmieni ten sam dzień w innym miejscu, karta zapyta, którą wersję zostawić.
+Aktualizacja kart wymaga tylko odświeżenia przeglądarki.
+
 ## Rozwój
 Wymagania: [uv](https://docs.astral.sh/uv/), Node.js 24+, Docker.
 

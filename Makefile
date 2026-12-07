@@ -1,4 +1,4 @@
-.PHONY: setup lint test test-thorough vectors hassfest check build dev dev-down dev-logs dev-restart
+.PHONY: setup lint test test-thorough vectors hassfest visual visual-update e2e check build dev dev-down dev-logs dev-restart
 
 setup:
 	uv sync --locked
@@ -23,6 +23,19 @@ test-thorough:
 # Home Assistant's integration validator, as in CI (amd64 image, emulated on Apple silicon).
 hassfest:
 	docker run --rm --platform linux/amd64 -v "$(CURDIR)":/github/workspace ghcr.io/home-assistant/hassfest
+
+# Visual baselines of the cards, rendered in the Playwright image so fonts match CI.
+PLAYWRIGHT_IMAGE = mcr.microsoft.com/playwright:v1.65.1-noble
+VISUAL = docker run --rm --ipc=host -v "$(CURDIR)":/work -v termoplan-node-modules:/work/frontend/node_modules \
+	-w /work/frontend $(PLAYWRIGHT_IMAGE) bash -c
+visual:
+	$(VISUAL) "npm ci --no-audit --no-fund >/dev/null && npx vitest run --project visual"
+visual-update:
+	$(VISUAL) "npm ci --no-audit --no-fund >/dev/null && npx vitest run --project visual --update"
+
+# End-to-end tests against the local Home Assistant (needs `make dev`).
+e2e:
+	cd frontend && npm run e2e
 
 # Regenerate spec/vectors/differential.json after a deliberate change of the Python model.
 vectors:

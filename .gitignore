@@ -31,3 +31,6 @@ dev/.auth.json
 .DS_Store
 *.swp
 .idea/
+frontend/e2e/.auth/
+frontend/e2e/.out/
+frontend/.vitest/

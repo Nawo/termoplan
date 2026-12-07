@@ -19,6 +19,7 @@ from homeassistant.loader import async_get_integration
 
 from .config import CONFIG_SCHEMA, TermoplanConfig, parse_config
 from .const import DOMAIN
+from .frontend_files import async_register_frontend
 from .hub import DATA_HUB, ISSUE_INVALID_YAML, TermoplanHub
 from .storage import RuntimeStore, ScheduleStore
 from .websocket import async_register_websocket_commands
@@ -51,6 +52,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hub.async_check_static_issues()
 
     async_register_websocket_commands(hass)
+    await async_register_frontend(hass)
 
     async def _async_reload(_call: ServiceCall) -> None:
         await _async_reload_yaml(hass, hub)
