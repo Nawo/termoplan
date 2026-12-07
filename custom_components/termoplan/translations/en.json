@@ -1,20 +1,36 @@
 {
   "config": {
+    "step": {
+      "user": {
+        "title": "Termoplan is configured in configuration.yaml",
+        "description": "Add a termoplan: section to configuration.yaml and restart Home Assistant once."
+      }
+    },
     "abort": {
       "yaml_only": "Termoplan is configured in configuration.yaml. Add a termoplan: section and restart Home Assistant once; later changes apply with the termoplan.reload action."
     }
   },
   "entity": {
     "binary_sensor": {
-      "manual_override": { "name": "Manual override" }
+      "manual_override": {
+        "name": "Manual override"
+      }
     },
     "sensor": {
-      "planned_temperature": { "name": "Planned temperature" },
-      "next_temperature": { "name": "Next temperature" },
-      "next_change": { "name": "Next change" }
+      "planned_temperature": {
+        "name": "Planned temperature"
+      },
+      "next_temperature": {
+        "name": "Next temperature"
+      },
+      "next_change": {
+        "name": "Next change"
+      }
     },
     "switch": {
-      "control": { "name": "Control" }
+      "control": {
+        "name": "Control"
+      }
     }
   },
   "issues": {

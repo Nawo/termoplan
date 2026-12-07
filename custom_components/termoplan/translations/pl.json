@@ -1,20 +1,36 @@
 {
   "config": {
+    "step": {
+      "user": {
+        "title": "Termoplan konfiguruje się w pliku configuration.yaml",
+        "description": "Dodaj sekcję termoplan: do pliku configuration.yaml i jeden raz uruchom ponownie Home Assistant."
+      }
+    },
     "abort": {
       "yaml_only": "Termoplan konfiguruje się w pliku configuration.yaml. Dodaj sekcję termoplan: i jeden raz uruchom ponownie Home Assistant; późniejsze zmiany wczytuje akcja termoplan.reload."
     }
   },
   "entity": {
     "binary_sensor": {
-      "manual_override": { "name": "Ręczna zmiana" }
+      "manual_override": {
+        "name": "Ręczna zmiana"
+      }
     },
     "sensor": {
-      "planned_temperature": { "name": "Temperatura wg planu" },
-      "next_temperature": { "name": "Następna temperatura" },
-      "next_change": { "name": "Następna zmiana" }
+      "planned_temperature": {
+        "name": "Temperatura wg planu"
+      },
+      "next_temperature": {
+        "name": "Następna temperatura"
+      },
+      "next_change": {
+        "name": "Następna zmiana"
+      }
     },
     "switch": {
-      "control": { "name": "Sterowanie" }
+      "control": {
+        "name": "Sterowanie"
+      }
     }
   },
   "issues": {

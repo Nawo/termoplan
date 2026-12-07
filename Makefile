@@ -1,4 +1,4 @@
-.PHONY: setup lint test test-thorough vectors check build dev dev-down dev-logs dev-restart
+.PHONY: setup lint test test-thorough vectors hassfest check build dev dev-down dev-logs dev-restart
 
 setup:
 	uv sync --locked
@@ -19,6 +19,10 @@ test:
 test-thorough:
 	HYPOTHESIS_PROFILE=thorough uv run pytest tests/model -p no:warnings
 	cd frontend && FC_NUM_RUNS=5000 npx vitest run test/core/properties.test.ts
+
+# Home Assistant's integration validator, as in CI (amd64 image, emulated on Apple silicon).
+hassfest:
+	docker run --rm --platform linux/amd64 -v "$(CURDIR)":/github/workspace ghcr.io/home-assistant/hassfest
 
 # Regenerate spec/vectors/differential.json after a deliberate change of the Python model.
 vectors:
