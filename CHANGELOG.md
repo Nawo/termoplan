@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 - The cards say when the page still runs cards of another version than the integration (after an
   update without reloading the page) and ask to reload it.
 - Screenshots in the README.
+- The card picker shows live previews of both cards, and their names and descriptions in the user's
+  language (they were always English, because the language was read before Home Assistant set it).
 
 ### Fixed
 - Overview tiles: a long room name no longer clips the "heating" badge on narrow screens; the badge

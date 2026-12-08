@@ -35,6 +35,8 @@ export default async function globalSetup(): Promise<void> {
           type: "panel",
           cards: [{ type: "custom:termoplan-overview-card" }],
         },
+        // Empty, for adding cards through Home Assistant's card picker.
+        { title: "Karty", path: "picker", cards: [] },
       ],
     },
   });
