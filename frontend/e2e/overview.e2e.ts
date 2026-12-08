@@ -1,7 +1,7 @@
 /** The overview card against the real integration and recorder in the dev Home Assistant. */
 import { expect, type Page, test } from "@playwright/test";
 
-import { DASHBOARD, HaSocket, resetRoom } from "./ha";
+import { DASHBOARD, HaSocket, resetRoom, waitForMeasurement } from "./ha";
 
 let ha: HaSocket;
 
@@ -44,6 +44,7 @@ test("a plan change updates the tile and reloads the history at once", async ({ 
 });
 
 test("a room's history shows measurements and statistics from the recorder", async ({ page }) => {
+  await waitForMeasurement(ha, "salon");
   await openOverview(page);
   const card = page.locator("termoplan-overview-card");
   await card.locator(".tile", { hasText: "Salon" }).click();

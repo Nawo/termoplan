@@ -134,3 +134,32 @@ export async function resetRoom(
   const current = await roomSchedule(ha, room);
   await ha.call({ type: "termoplan/schedule/set", room, week, base_rev: current?.rev ?? 0 });
 }
+
+/**
+ * Wait until the recorder has a measurement of the room (a fresh instance commits its first
+ * states some seconds after start-up, longer on slow CI runners).
+ */
+export async function waitForMeasurement(
+  ha: HaSocket,
+  room: string,
+  timeoutMs = 60_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const end = Date.now();
+    const history = await ha.call<{ rooms: Record<string, { measured: unknown[] }> }>({
+      type: "termoplan/history",
+      start: new Date(end - 24 * 3_600_000).toISOString(),
+      end: new Date(end).toISOString(),
+      rooms: [room],
+      measured_points: 10,
+    });
+    if ((history.rooms[room]?.measured.length ?? 0) > 0) {
+      return;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`no measurement of ${room} recorded within ${String(timeoutMs)} ms`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
