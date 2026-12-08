@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Integration icon and logo (`custom_components/termoplan/brand/`, shown by Home Assistant 2026.3 and
+  later); sources in `docs/brand/`.
+
 ## [0.2.0b1] - 2026-12-08
 Second beta: control, off by default.
 

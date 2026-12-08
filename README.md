@@ -1,5 +1,10 @@
 # Termoplan
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="custom_components/termoplan/brand/dark_logo@2x.png">
+  <img alt="Termoplan" src="custom_components/termoplan/brand/logo@2x.png" height="72">
+</picture>
+
 Weekly heating schedules for Home Assistant, edited on a graph, with a whole-house view of plans
 and of when heating actually ran.
 

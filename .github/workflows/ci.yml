@@ -114,8 +114,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Brand images live in home-assistant/brands; that comes with 1.0.
-          ignore: brands
 
   hassfest:
     name: hassfest

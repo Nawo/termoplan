@@ -35,6 +35,7 @@ jobs:
           unzip -l termoplan.zip | grep -q "manifest.json"
           unzip -l termoplan.zip | grep -q "frontend/termoplan-cards\..*\.js"
           unzip -l termoplan.zip | grep -q "frontend/.vite/manifest.json"
+          unzip -l termoplan.zip | grep -q "brand/icon.png"
       - name: Release notes from CHANGELOG.md
         run: |
           version="${GITHUB_REF_NAME#v}"

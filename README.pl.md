@@ -1,5 +1,10 @@
 # Termoplan
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="custom_components/termoplan/brand/dark_logo@2x.png">
+  <img alt="Termoplan" src="custom_components/termoplan/brand/logo@2x.png" height="72">
+</picture>
+
 Tygodniowe harmonogramy ogrzewania dla Home Assistant, ustawiane na wykresie, z podglądem całego
 domu: planu i tego, kiedy ogrzewanie faktycznie działało.
 
