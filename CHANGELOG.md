@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0b2] - 2026-12-08
+
+### Changed
+- Termoplan is added in the UI (Settings → Devices & services → Add integration). It proposes a
+  room for every area with thermostats, with the area's temperature sensor, and a room for each
+  thermostat without an area. Rooms and settings are edited under Configure and apply at once,
+  without a restart (ADR 0006).
+
+### Removed
+- The `termoplan:` section in `configuration.yaml`, the `termoplan.reload` action and the repair
+  for invalid YAML. A leftover section is ignored with a hint in the log and can be deleted. An
+  installation of 0.1.0b1 keeps its entry, which starts without rooms: add them under Configure →
+  Find new ones in areas. Schedules come back for rooms whose key matches the old YAML key (keys
+  of proposed rooms are area IDs), and are kept for 30 days otherwise.
+
 ## [0.1.0b1] - 2026-12-08
 First beta: observes only, never sends commands to devices.
 
@@ -15,8 +30,8 @@ First beta: observes only, never sends commands to devices.
   (gap points fire at the gap end, no revert during the repeated hour), next real change and plan
   segments; identical Python and TypeScript implementations checked by shared and differential
   vectors.
-- Integration in observation mode: set up in the UI with rooms proposed from Home Assistant areas
-  and edited under Configure (no YAML, no restart), schedules with revision history, room devices and entities, event log of
+- Integration in observation mode: rooms from YAML (validated, with `termoplan.reload` and a repair
+  for invalid YAML), schedules with revision history, room devices and entities, event log of
   manual changes and of what would be commanded, WebSocket API (`spec/api.md`), diagnostics,
   repairs, English and Polish translations. No code that sends commands to devices.
 - Schedule card (`custom:termoplan-schedule-card`): drag, keyboard and list editing, week view,
