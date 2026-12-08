@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Control of thermostats (ADR 0007), off until both "Observe only" is switched off and a room's
+  Control switch is on. At each change of the plan every thermostat of the room gets the planned
+  value within its limits and step; `auto` is switched to `heat`, `off` is left alone. Commands
+  are confirmed and retried, failures raise a repair, and a limit of 20 commands per device and
+  hour protects batteries. Manual changes hold until the plan's next change.
+- A "Resume schedule" button per room ends a manual override at once.
+- `command` and `command_failed` events, shown in the overview card's room history; diagnostics
+  show how each device reacts to commands.
+
+### Changed
+- A manual setpoint is compared with what the device can show (its step and limits), not with the
+  raw planned value.
+- The cards' message for a missing integration points to "Add integration" instead of YAML.
+
+### Removed
+- The "Termoplan only observes in this version" repair.
+
 ## [0.1.0b2] - 2026-12-08
 
 ### Changed

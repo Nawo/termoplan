@@ -38,7 +38,13 @@ async def async_get_config_entry_diagnostics(
     return {
         "version": hub.version,
         "config": hub.config_dict(),
+        "commands_allowed": hub.commands_allowed,
         "rooms": {key: engine.as_dict() for key, engine in hub.rooms.items()},
+        "actuators": {
+            entity_id: actuator.as_dict()
+            for engine in hub.rooms.values()
+            for entity_id, actuator in engine.actuators.items()
+        },
         "revisions": {
             room.key: [
                 {

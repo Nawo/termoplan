@@ -5,6 +5,11 @@
         "default": "mdi:hand-back-right"
       }
     },
+    "button": {
+      "resume_schedule": {
+        "default": "mdi:calendar-sync"
+      }
+    },
     "sensor": {
       "planned_temperature": {
         "default": "mdi:calendar-clock"

@@ -73,7 +73,7 @@
           "outdoor_temperature": "Czujnik temperatury na zewnątrz"
         },
         "data_description": {
-          "observation_only": "Termoplan zapisuje, co by zrobił, ale nie zmienia ustawień urządzeń. Ta wersja zawsze tylko obserwuje.",
+          "observation_only": "Gdy włączone, Termoplan tylko zapisuje, co by zrobił, i nigdy nie zmienia ustawień urządzeń. Gdy wyłączone, ustawia urządzenia w pomieszczeniach z włączonym przełącznikiem „Sterowanie”.",
           "outdoor_temperature": "Opcjonalnie, pokazywany w historii pomieszczeń."
         }
       }
@@ -118,6 +118,11 @@
         "name": "Ręczna zmiana"
       }
     },
+    "button": {
+      "resume_schedule": {
+        "name": "Wróć do planu"
+      }
+    },
     "sensor": {
       "planned_temperature": {
         "name": "Temperatura wg planu"
@@ -144,9 +149,13 @@
       "title": "Termoplan wymaga stopni Celsjusza",
       "description": "Ta wersja Termoplanu działa wyłącznie w stopniach Celsjusza, a Home Assistant używa innej jednostki temperatury. Harmonogramy są pokazywane i zapisywane w °C."
     },
-    "control_not_available": {
-      "title": "Ta wersja Termoplanu tylko obserwuje",
-      "description": "Wyłączono „Tylko obserwuj”, ale ta wersja Termoplanu nie potrafi jeszcze sterować urządzeniami. Zamiast tego zapisuje w dzienniku zdarzeń, co by zrobiła."
+    "command_failed_failed": {
+      "title": "{entity} nie przyjmuje nastawy",
+      "description": "Termoplan kilka razy próbował ustawić {entity} w pomieszczeniu {room}, ale urządzenie nie zgłosiło nowej nastawy. Sprawdź, czy jest w zasięgu i ma baterię. Termoplan spróbuje ponownie za godzinę albo gdy tylko urządzenie znów się zgłosi; ta naprawa zniknie po potwierdzeniu nastawy."
+    },
+    "command_failed_limited": {
+      "title": "Za dużo poleceń dla {entity}",
+      "description": "W ostatniej godzinie Termoplan wysłał do {entity} w pomieszczeniu {room} więcej poleceń, niż dopuszcza, i wstrzymał się, by chronić baterię urządzenia. Wskazuje to na urządzenie, które samo zmienia nastawę, albo na błąd Termoplanu; pomoże w tym pobrana diagnostyka. Sterowanie wróci w ciągu godziny."
     }
   },
   "exceptions": {

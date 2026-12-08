@@ -22,7 +22,7 @@ Późniejsze zmiany są pod **Konfiguruj** na stronie integracji i działają od
   pierwszego termostatu), wskaźnik grzania (opcjonalnie, dla urządzeń bez `hvac_action`) i kolor.
 - **Dodaj pomieszczenie**, **Usuń pomieszczenia**, **Wykryj nowe z obszarów** (termostaty, które
   nie są jeszcze w żadnym pomieszczeniu).
-- **Ustawienia ogólne**: tylko obserwacja (włączona; ta wersja nigdy nie wysyła poleceń do
+- **Ustawienia ogólne**: tylko obserwacja (domyślnie włączona: Termoplan nic nie wysyła do
   urządzeń), kto może edytować harmonogramy (wszyscy albo administratorzy) i opcjonalny czujnik
   temperatury zewnętrznej.
 
@@ -30,9 +30,29 @@ Harmonogramy edytuje się w kartach i zapisuje w Home Assistant. Usunięte pomie
 harmonogram przez 30 dni, więc wraca, gdy dodasz je ponownie.
 
 Każdy pokój dostaje urządzenie z encjami: temperatura wg planu, następna temperatura, następna
-zmiana, ręczna zmiana i przełącznik sterowania (zapisywany, bez skutku, dopóki Termoplan tylko
-obserwuje). Dziennik zdarzeń (`termoplan/events`) zapisuje ręczne zmiany nastaw i to, co Termoplan
-by wysłał; diagnostyka zawiera wszystko, czego trzeba do analizy pokoju.
+zmiana, ręczna zmiana, przełącznik **Sterowanie** i przycisk **Wróć do planu**. Dziennik zdarzeń
+(`termoplan/events`) zapisuje ręczne zmiany nastaw, wysłane polecenia i to, co Termoplan by wysłał;
+diagnostyka zawiera wszystko, czego trzeba do analizy pokoju, także to, jak szybko każde urządzenie
+potwierdzało nastawy.
+
+## Sterowanie
+Termoplan ustawia termostaty pomieszczenia tylko wtedy, gdy **Tylko obserwuj** jest wyłączone
+(Konfiguruj → Ustawienia ogólne) **i** przełącznik **Sterowanie** pomieszczenia jest włączony.
+Zacznij od jednego pomieszczenia i przez kilka dni obserwuj jego zdarzenia, zanim włączysz
+następne.
+
+- Przy każdej zmianie planu każdy termostat pomieszczenia dostaje wartość z planu, zaokrągloną do
+  kroku urządzenia i w jego zakresie. Urządzenie w trybie `auto` (własny program) jest przełączane
+  na `heat`; urządzenie **wyłączone zostaje wyłączone**.
+- Termoplan czeka, aż urządzenie zgłosi nową wartość, i ponawia po 30 s, 2 min i 5 min. Potem
+  odpuszcza na godzinę (albo do kolejnego zgłoszenia urządzenia) i tworzy zgłoszenie naprawy.
+  Najwyżej 20 poleceń na urządzenie na godzinę, żeby chronić baterie.
+- **Ręczna zmiana** na dowolnym termostacie pomieszczenia (na urządzeniu, w Home Assistant albo
+  przez automatyzację) obowiązuje dla całego pomieszczenia do najbliższej zmiany planu;
+  **Wróć do planu** kończy ją wcześniej. Kończy ją też ustawienie z powrotem wartości z planu.
+- Po starcie Home Assistant Termoplan czeka minutę, a potem przywraca plan na urządzeniach, które
+  się od niego różnią (np. po wymianie baterii). Urządzenie niedostępne dostaje nastawę, gdy
+  wróci. Kontrola co 5 minut powtarza polecenia, które urządzenie zgubiło.
 
 ## Karta harmonogramu
 Kartę dodasz w edytorze pulpitu („Termoplan: harmonogram ogrzewania”) albo w YAML:

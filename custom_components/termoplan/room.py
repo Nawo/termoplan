@@ -1,7 +1,8 @@
 """One room: what the plan says now, when it changes next, and what happens on its devices.
 
-This version only observes. It contains no code that sends commands to devices; where control
-will act, it records a ``would_command`` event instead.
+Commands go out only when the global ``observation_only`` option is off, the room's control
+switch is on, Home Assistant has settled after starting and no manual override is active
+(ADR 0007). Otherwise the room records ``would_command`` where it would have acted.
 """
 
 from __future__ import annotations
@@ -10,21 +11,20 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-import math
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import ATTR_TEMPERATURE, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
     async_track_state_change_event,
 )
 from homeassistant.util import dt as dt_util
 
+from .actuator import Actuator, Outcome, available, read_device, setpoint_tenths
 from .config import RoomConfig
 from .const import EventType
+from .model.control import Change, Command, device_target, matches
 from .model.schedule import dump_week
-from .model.temps import to_tenths
 from .model.timeline import Transition, next_transition, planned_value
 from .storage import Override
 
@@ -33,13 +33,17 @@ if TYPE_CHECKING:
 
 
 class RefreshReason(StrEnum):
-    """Why the planned value was recomputed; recorded with ``would_command``."""
+    """Why the room was looked at again; recorded with ``would_command`` and ``command``."""
 
     STARTUP = "startup"
     TRANSITION = "transition"
     SCHEDULE_CHANGED = "schedule_changed"
     TIME_ZONE = "time_zone"
     PERIODIC = "periodic"
+    CONTROL = "control"
+    RESUMED = "resumed"
+    OVERRIDE = "override"
+    DEVICE = "device"
 
 
 class OverrideEnd(StrEnum):
@@ -48,6 +52,7 @@ class OverrideEnd(StrEnum):
     PLAN_CHANGED = "plan_changed"
     BACK_TO_PLAN = "back_to_plan"
     NO_SCHEDULE = "no_schedule"
+    RESUMED = "resumed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,16 +64,6 @@ class RoomState:
     override: Override | None
 
 
-def setpoint_tenths(state: State | None) -> int | None:
-    """Return a climate entity's target temperature in tenths, if it reports a usable one."""
-    if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-        return None
-    value = state.attributes.get(ATTR_TEMPERATURE)
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
-        return None
-    return to_tenths(value)
-
-
 class RoomEngine:
     """Keeps the planned value of one room current and watches its climate entities."""
 
@@ -78,6 +73,12 @@ class RoomEngine:
         self.hub = hub
         self.config = config
         self.state = RoomState(None, None, None)
+        self.actuators = {
+            entity_id: Actuator(
+                hass, entity_id, on_sent=self._command_sent, on_outcome=self._command_outcome
+            )
+            for entity_id in config.climate
+        }
         self._cancel_timer: Callable[[], None] | None = None
         self._unsubscribe: list[Callable[[], None]] = []
 
@@ -93,10 +94,35 @@ class RoomEngine:
 
     @callback
     def async_stop(self) -> None:
-        """Cancel the timer and all listeners."""
+        """Cancel the timer, all listeners and commands under way."""
         self._cancel()
         while self._unsubscribe:
             self._unsubscribe.pop()()
+        for actuator in self.actuators.values():
+            actuator.async_stop()
+
+    @property
+    def commands_allowed(self) -> bool:
+        """Whether Termoplan may command this room's devices, overrides aside."""
+        return self.hub.commands_allowed and self.hub.runtime.control(self.config.key)
+
+    @callback
+    def async_reconcile(self, reason: RefreshReason) -> None:
+        """Give every device its target: the planned value, or none while Termoplan stands by."""
+        override = self.hub.runtime.override(self.config.key)
+        target = self.state.planned if self.commands_allowed and override is None else None
+        for actuator in self.actuators.values():
+            actuator.async_set_target(target, reason)
+
+    @callback
+    def async_resume(self) -> None:
+        """End a manual override now and return the devices to the plan."""
+        if self.hub.runtime.override(self.config.key) is None:
+            return
+        self._end_override(OverrideEnd.RESUMED, dt_util.utcnow())
+        self.state = RoomState(self.state.planned, self.state.next, None)
+        self.async_reconcile(RefreshReason.RESUMED)
+        self.hub.async_room_updated(self.config.key)
 
     @callback
     def async_refresh(self, reason: RefreshReason) -> None:
@@ -130,8 +156,13 @@ class RoomEngine:
             )
         self.state = RoomState(planned, upcoming, self.hub.runtime.override(key))
 
-        if planned is not None and (planned != previous or reason is RefreshReason.STARTUP):
+        if (
+            planned is not None
+            and (planned != previous or reason is RefreshReason.STARTUP)
+            and not self.commands_allowed
+        ):
             self._record_would_command(planned, reason, now)
+        self.async_reconcile(reason)
         self.hub.async_room_updated(key)
 
     @callback
@@ -141,37 +172,76 @@ class RoomEngine:
 
     @callback
     def _async_climate_changed(self, event: Event[EventStateChangedData]) -> None:
-        """Record setpoint changes made outside Termoplan and track manual overrides.
-
-        Termoplan sends no commands in this version, so every change has an outside source: a
-        person at the device or in the UI, an automation, or the device's own program.
-        """
-        old = setpoint_tenths(event.data["old_state"])
-        new = setpoint_tenths(event.data["new_state"])
+        """Confirm commands, tell Termoplan's own changes from manual ones, track overrides."""
+        entity_id = event.data["entity_id"]
+        actuator = self.actuators[entity_id]
+        old_state, new_state = event.data["old_state"], event.data["new_state"]
+        actuator.async_state_changed()
+        if available(new_state) and not available(old_state):
+            actuator.async_device_returned()
+        old = setpoint_tenths(old_state)
+        new = setpoint_tenths(new_state)
         if old is None or new is None or old == new:
+            # Back from unavailable, or a mode change: bring the device to the plan if needed.
+            actuator.async_check(RefreshReason.DEVICE)
+            return
+        device = read_device(new_state)
+        if actuator.classify(new, event.context, device.step_tenths) is not Change.MANUAL:
             return
         now = dt_util.utcnow()
         key = self.config.key
         self.hub.async_log_event(
             EventType.MANUAL_CHANGE,
             key,
-            {
-                "entity_id": event.data["entity_id"],
-                "old": old,
-                "new": new,
-                "user_id": event.context.user_id,
-            },
+            {"entity_id": entity_id, "old": old, "new": new, "user_id": event.context.user_id},
             now,
         )
         planned = self.state.planned
         if planned is None:
             return
-        if new != planned:
-            self.hub.runtime.set_override(key, Override(now, event.data["entity_id"], new))
+        if not matches(new, device_target(planned, device), device.step_tenths):
+            self.hub.runtime.set_override(key, Override(now, entity_id, new))
         elif self.hub.runtime.override(key) is not None:
             self._end_override(OverrideEnd.BACK_TO_PLAN, now)
         self.state = RoomState(planned, self.state.next, self.hub.runtime.override(key))
+        self.async_reconcile(RefreshReason.OVERRIDE)
         self.hub.async_room_updated(key)
+
+    def _command_sent(
+        self, entity_id: str, command: Command, previous: int | None, reason: str
+    ) -> None:
+        self.hub.async_log_event(
+            EventType.COMMAND,
+            self.config.key,
+            {
+                "entity_id": entity_id,
+                "tenths": command.tenths,
+                "hvac_mode": command.hvac_mode,
+                "previous": previous,
+                "reason": reason,
+            },
+            dt_util.utcnow(),
+        )
+
+    def _command_outcome(self, entity_id: str, outcome: Outcome, failures: int) -> None:
+        if outcome is Outcome.CONFIRMED:
+            self.hub.async_command_succeeded(entity_id)
+            return
+        actuator = self.actuators[entity_id]
+        # Repeated failures of the same target keep the repair but are logged once.
+        if failures == 1:
+            self.hub.async_log_event(
+                EventType.COMMAND_FAILED,
+                self.config.key,
+                {
+                    "entity_id": entity_id,
+                    "tenths": actuator.target,
+                    "reason": outcome.value,
+                    "error": actuator.stats.last_error,
+                },
+                dt_util.utcnow(),
+            )
+        self.hub.async_command_failed(self.config, entity_id, outcome)
 
     def _record_would_command(self, planned: int, reason: RefreshReason, now: datetime) -> None:
         override = self.hub.runtime.override(self.config.key)

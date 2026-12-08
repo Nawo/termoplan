@@ -43,6 +43,7 @@ async def test_entry_creates_a_device_per_room(
             "next_change",
             "manual_override",
             "control",
+            "resume_schedule",
         )
     }
     assert hass.states.get("sensor.salon_planned_temperature") is not None
@@ -145,12 +146,11 @@ async def test_non_celsius_system_raises_a_repair(
     assert issue_registry.async_get_issue(DOMAIN, "unit_mismatch") is not None
 
 
-async def test_disabling_observation_raises_a_repair(
+async def test_a_celsius_system_has_no_unit_repair(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
     await setup_termoplan(hass, {**OPTIONS, "observation_only": False})
 
-    assert issue_registry.async_get_issue(DOMAIN, "control_not_available") is not None
     assert issue_registry.async_get_issue(DOMAIN, "unit_mismatch") is None
 
 

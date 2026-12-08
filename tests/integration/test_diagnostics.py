@@ -41,3 +41,5 @@ async def test_diagnostics_cover_rooms_devices_and_events(
         "schedule_changed",
     ]
     assert data["orphaned_schedules"] == {}
+    assert data["commands_allowed"] is False
+    assert data["actuators"][SALON]["target"] is None

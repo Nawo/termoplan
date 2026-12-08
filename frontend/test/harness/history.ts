@@ -41,6 +41,41 @@ export function roomHistory(start: number, end: number): Record<string, unknown>
         type: "override_ended",
         data: { reason: "back_to_plan" },
       },
+      {
+        id: 9,
+        at: new Date(start + 9 * H).toISOString(),
+        room: "salon",
+        type: "command",
+        data: { entity_id: "climate.salon", tenths: 210, hvac_mode: null, previous: 230 },
+      },
+      {
+        id: 10,
+        at: new Date(start + 9 * H + 30 * M).toISOString(),
+        room: "salon",
+        type: "command",
+        data: { entity_id: "climate.salon", tenths: 210, hvac_mode: "heat", previous: 210 },
+      },
+      {
+        id: 11,
+        at: new Date(start + 10 * H).toISOString(),
+        room: "salon",
+        type: "command_failed",
+        data: { entity_id: "climate.salon", tenths: 180, reason: "failed", error: null },
+      },
+      {
+        id: 12,
+        at: new Date(start + 11 * H).toISOString(),
+        room: "salon",
+        type: "command_failed",
+        data: { entity_id: "climate.salon", tenths: 180, reason: "limited", error: null },
+      },
+      {
+        id: 13,
+        at: new Date(start + 12 * H).toISOString(),
+        room: "salon",
+        type: "override_ended",
+        data: { reason: "resumed" },
+      },
     ],
   };
 }

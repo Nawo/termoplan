@@ -28,7 +28,14 @@ HEATING_ACTION: Final = "heating"
 _EDGE: Final = timedelta(microseconds=1)
 #: Event types that matter on a timeline (not, for example, every would_command).
 TIMELINE_EVENTS: Final = frozenset(
-    {"manual_change", "override_ended", "schedule_changed", "control_changed"}
+    {
+        "manual_change",
+        "override_ended",
+        "schedule_changed",
+        "control_changed",
+        "command",
+        "command_failed",
+    }
 )
 
 

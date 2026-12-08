@@ -935,13 +935,20 @@ function eventText(c: Context, event: LogEvent): string {
     const value = event.data[name];
     return typeof value === "number" ? formatTenths(value, c.locale) : "—";
   };
+  const entity = typeof event.data["entity_id"] === "string" ? event.data["entity_id"] : "";
   switch (event.type) {
     case "manual_change":
-      return fill(s.event_manual, {
-        entity: typeof event.data["entity_id"] === "string" ? event.data["entity_id"] : "",
-        old: tenths("old"),
-        new: tenths("new"),
+      return fill(s.event_manual, { entity, old: tenths("old"), new: tenths("new") });
+    case "command":
+      return fill(event.data["hvac_mode"] === "heat" ? s.event_command_heat : s.event_command, {
+        entity,
+        value: tenths("tenths"),
       });
+    case "command_failed":
+      return fill(
+        event.data["reason"] === "limited" ? s.event_command_limited : s.event_command_failed,
+        { entity, value: tenths("tenths") },
+      );
     case "override_ended": {
       const reason = event.data["reason"];
       const reasons: Readonly<Record<string, string>> = s.override_reasons;

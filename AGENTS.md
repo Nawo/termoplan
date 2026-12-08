@@ -18,7 +18,11 @@ beats speed.
 - `model/` and `frontend/src/core/` are pure: no Home Assistant, DOM or Lit imports (enforced by
   lint). Put all logic that can be pure there and test it exhaustively.
 - Nothing may send commands to devices unless the global `observation_only` option is off **and**
-  the room's control switch is on. Observation-only builds must not contain command code at all.
+  the room's control switch is on (`TermoplanHub.commands_allowed` and
+  `RoomEngine.commands_allowed`; ADR 0007). Every command goes through `actuator.Actuator`, which
+  rate-limits it; decisions about what to send live in `model/control.py`.
+- Control changes need a scenario in `tests/integration/test_control.py` on the fake valves of
+  `tests/integration/fake_trv.py` (immediate, late, echoing, slow, failing, silent, hanging).
 - Temperatures are compared as integer tenths (`to_tenths`), never as floats.
 - All schedule time maths uses the Home Assistant server time zone, never the browser's.
 

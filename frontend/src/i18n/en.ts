@@ -160,7 +160,12 @@ export const en = {
       plan_changed: "the plan changed",
       back_to_plan: "the setpoint matches the plan again",
       no_schedule: "the room has no plan",
+      resumed: "“Resume schedule” pressed",
     },
+    event_command: "Set {entity} to {value}",
+    event_command_heat: "Set {entity} to {value} and switched it to heating",
+    event_command_failed: "{entity} did not take {value}",
+    event_command_limited: "Paused commands to {entity}: too many within an hour",
     event_schedule: "Plan edited",
     event_control_on: "Control switched on",
     event_control_off: "Control switched off",
@@ -171,7 +176,7 @@ export const en = {
   },
   errors: {
     not_loaded:
-      "The Termoplan integration is not set up. Add a termoplan: section to configuration.yaml and restart Home Assistant.",
+      "The Termoplan integration is not set up. Add it under Settings → Devices & services → Add integration.",
     protocol: "Termoplan sent data this card does not understand. Reload the page.",
     connection: "No connection to Home Assistant.",
     api_mismatch: "Termoplan was updated. Restart Home Assistant to finish the update.",

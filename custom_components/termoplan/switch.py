@@ -1,6 +1,6 @@
 """The per-room control switch.
 
-It is stored and reported, but has no effect in this version: Termoplan only observes.
+Commands also need the global "Observe only" option off (ADR 0007).
 """
 
 from __future__ import annotations

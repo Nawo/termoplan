@@ -17,10 +17,12 @@ from homeassistant.core import Event as HassEvent, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
+from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .config import TermoplanConfig
+from .actuator import Outcome
+from .config import RoomConfig, TermoplanConfig
 from .const import (
     API_VERSION,
     DOMAIN,
@@ -39,8 +41,8 @@ DATA_HUB: HassKey[TermoplanHub] = HassKey(DOMAIN)
 type HubListener = Callable[[dict[str, Any]], None]
 
 ISSUE_UNIT_MISMATCH = "unit_mismatch"
-ISSUE_CONTROL_NOT_AVAILABLE = "control_not_available"
 ISSUE_ENTITY_MISSING = "entity_missing"
+ISSUE_COMMAND_FAILED = "command_failed"
 
 
 class TermoplanHub:
@@ -65,7 +67,19 @@ class TermoplanHub:
         self._listeners: set[HubListener] = set()
         self._unsubscribe: list[Callable[[], None]] = []
         self._missing_issues: set[str] = set()
+        self._command_issues: set[str] = set()
         self._configured = False
+        # Commands wait until Home Assistant has started and devices had time to report.
+        self.armed = False
+
+    @property
+    def commands_allowed(self) -> bool:
+        """Whether any command may be sent; each room also needs its control switch on."""
+        return (
+            not self.config.observation_only
+            and self.armed
+            and self.hass.config.units.temperature_unit == UnitOfTemperature.CELSIUS
+        )
 
     @callback
     def async_start(self) -> None:
@@ -79,6 +93,8 @@ class TermoplanHub:
             async_track_time_interval(self.hass, self._async_periodic, REFRESH_INTERVAL),
             async_call_later(self.hass, STARTUP_GRACE, self._async_check_entities),
         ]
+        if not self.armed:
+            self._unsubscribe.append(async_at_started(self.hass, self._async_started))
         self._notify({"type": "config", **self.snapshot()})
 
     @callback
@@ -89,6 +105,19 @@ class TermoplanHub:
         self.rooms = {}
         while self._unsubscribe:
             self._unsubscribe.pop()()
+        # Engines start afresh after a reload and raise the repair again if the device still fails.
+        while self._command_issues:
+            ir.async_delete_issue(self.hass, DOMAIN, self._command_issues.pop())
+
+    @callback
+    def _async_started(self, _hass: HomeAssistant) -> None:
+        self._unsubscribe.append(async_call_later(self.hass, STARTUP_GRACE, self._async_arm))
+
+    @callback
+    def _async_arm(self, _now: datetime) -> None:
+        self.armed = True
+        for room in self.rooms.values():
+            room.async_reconcile(RefreshReason.STARTUP)
 
     @callback
     def async_update_config(self, config: TermoplanConfig) -> None:
@@ -114,17 +143,6 @@ class TermoplanHub:
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_UNIT_MISMATCH)
-        if not self.config.observation_only:
-            ir.async_create_issue(
-                self.hass,
-                DOMAIN,
-                ISSUE_CONTROL_NOT_AVAILABLE,
-                is_fixable=False,
-                severity=ir.IssueSeverity.WARNING,
-                translation_key=ISSUE_CONTROL_NOT_AVAILABLE,
-            )
-        else:
-            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CONTROL_NOT_AVAILABLE)
 
     def can_edit(self, user: User) -> bool:
         """Return whether ``user`` may change schedules."""
@@ -155,7 +173,11 @@ class TermoplanHub:
 
     @callback
     def async_set_control(self, room: str, *, enabled: bool, user_id: str | None) -> None:
-        """Switch control of a room on or off (it has no effect while observing only)."""
+        """Switch control of a room on or off (no effect while observation only is on).
+
+        Raises:
+            KeyError: The room is not configured.
+        """
         self.runtime.set_control(room, enabled=enabled)
         self.async_log_event(
             EventType.CONTROL_CHANGED,
@@ -163,7 +185,40 @@ class TermoplanHub:
             {"enabled": enabled, "user_id": user_id},
             dt_util.utcnow(),
         )
+        self.rooms[room].async_reconcile(RefreshReason.CONTROL)
         self.async_room_updated(room)
+
+    @callback
+    def async_resume(self, room: str) -> None:
+        """End a room's manual override and return its devices to the plan.
+
+        Raises:
+            KeyError: The room is not configured.
+        """
+        self.rooms[room].async_resume()
+
+    @callback
+    def async_command_failed(self, room: RoomConfig, entity_id: str, outcome: Outcome) -> None:
+        """Raise a repair for a device that does not take its setpoint."""
+        issue_id = f"{ISSUE_COMMAND_FAILED}_{entity_id}"
+        self._command_issues.add(issue_id)
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=f"{ISSUE_COMMAND_FAILED}_{outcome.value}",
+            translation_placeholders={"room": room.name, "entity": entity_id},
+        )
+
+    @callback
+    def async_command_succeeded(self, entity_id: str) -> None:
+        """Drop the repair of a device that took its setpoint."""
+        issue_id = f"{ISSUE_COMMAND_FAILED}_{entity_id}"
+        if issue_id in self._command_issues:
+            self._command_issues.discard(issue_id)
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     @callback
     def async_log_event(

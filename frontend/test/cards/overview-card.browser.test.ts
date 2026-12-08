@@ -270,6 +270,11 @@ describe("rooms", () => {
       [...li.children].map((part) => part.textContent.trim()),
     );
     expect(events).toEqual([
+      ["nd 3.01, 22:00", "Powrót do planu: naciśnięto „Wróć do planu”"],
+      ["nd 3.01, 21:00", "Wstrzymano polecenia dla climate.salon: za dużo w ciągu godziny"],
+      ["nd 3.01, 20:00", "Urządzenie climate.salon nie przyjęło 18,0°"],
+      ["nd 3.01, 19:30", "Ustawiono 21,0° na climate.salon i włączono tryb grzania"],
+      ["nd 3.01, 19:00", "Ustawiono 21,0° na climate.salon"],
       ["nd 3.01, 18:00", "Powrót do planu: zadana znów zgodna z planem"],
       ["nd 3.01, 17:00", "Zmiana zadanej na climate.salon: z 21,0° na 23,0°"],
     ]);

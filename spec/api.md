@@ -95,12 +95,22 @@ All fields except `type` are optional; `limit` is 1–1000 (default 200). Result
 |---|---|
 | `schedule_changed` | `rev`, `user_id` |
 | `manual_change` | `entity_id`, `old`, `new` (tenths), `user_id` (null for devices and automations without a user) |
-| `would_command` | `reason` (`startup`, `transition`, `schedule_changed`, `time_zone`, `periodic`), `tenths`, `control`, `override`, `devices` (entity → current setpoint in tenths or null) |
-| `override_ended` | `reason` (`plan_changed`, `back_to_plan`, `no_schedule`) |
+| `would_command` | `reason` (see below), `tenths`, `control`, `override`, `devices` (entity → current setpoint in tenths or null) |
+| `command` | `entity_id`, `tenths` (sent, after the device's step and limits), `hvac_mode` (`heat` when leaving `auto`, else null), `previous` (setpoint before, tenths or null), `reason` |
+| `command_failed` | `entity_id`, `tenths`, `reason` (`failed`: not confirmed after every attempt; `limited`: command limit reached), `error` (last service error or null) |
+| `override_ended` | `reason` (`plan_changed`, `back_to_plan`, `no_schedule`, `resumed`) |
 | `control_changed` | `enabled`, `user_id` |
 | `config_reloaded` | — |
 
-`would_command` records what control would send; this version never sends commands.
+Reasons: `startup`, `transition`, `schedule_changed`, `time_zone`, `periodic`, `control` (control
+switched on), `resumed` (resume button), `override` (a manual change started or ended an
+override), `device` (the device came back or changed mode).
+
+`would_command` is recorded when the plan changes while commands are not allowed (observation
+only, control off, Home Assistant still starting or not using °C). When they are allowed, each
+device that differs from the plan gets a `command` instead; retries are not logged, and repeated
+failures of the same target are logged once (ADR 0007). Setpoint changes that Termoplan
+recognises as its own, or as a device echoing its previous value, are not `manual_change`.
 
 ## `termoplan/history`
 
@@ -150,5 +160,5 @@ Result (times are epoch milliseconds, values tenths of °C):
   the room's climate entities reported `hvac_action: heating`.
 - `plan`: the plan in force, from the schedule revisions; `null` before the first revision.
 - `events`: log entries of the room in the range (`manual_change`, `override_ended`,
-  `schedule_changed`, `control_changed`).
+  `schedule_changed`, `control_changed`, `command`, `command_failed`).
 - `outdoor`: the configured outdoor sensor like `measured`, or `null`.

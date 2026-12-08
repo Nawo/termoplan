@@ -73,7 +73,7 @@
           "outdoor_temperature": "Outdoor temperature sensor"
         },
         "data_description": {
-          "observation_only": "Termoplan records what it would do but does not change device settings. This version always observes only.",
+          "observation_only": "While on, Termoplan only records what it would do and never changes device settings. When off, it sets the devices of rooms whose “Control” switch is on.",
           "outdoor_temperature": "Optional, shown in the room history."
         }
       }
@@ -118,6 +118,11 @@
         "name": "Manual override"
       }
     },
+    "button": {
+      "resume_schedule": {
+        "name": "Resume schedule"
+      }
+    },
     "sensor": {
       "planned_temperature": {
         "name": "Planned temperature"
@@ -144,9 +149,13 @@
       "title": "Termoplan needs degrees Celsius",
       "description": "This version of Termoplan works in degrees Celsius only, but Home Assistant uses another temperature unit. Schedules are shown and stored in °C."
     },
-    "control_not_available": {
-      "title": "Termoplan only observes in this version",
-      "description": "“Observe only” is switched off, but this version of Termoplan cannot control devices yet. It records what it would do in the event log instead."
+    "command_failed_failed": {
+      "title": "{entity} does not take its setpoint",
+      "description": "Termoplan tried several times to set {entity} in {room}, but the device did not report the new setpoint. Check that it is reachable and has battery. Termoplan tries again in an hour, or as soon as the device reports again; this repair disappears when a setpoint is confirmed."
+    },
+    "command_failed_limited": {
+      "title": "Too many commands for {entity}",
+      "description": "Termoplan sent {entity} in {room} more commands in the last hour than it allows, and paused to protect the device's battery. This points to a device that keeps changing its setpoint, or to an error in Termoplan; the diagnostics download helps find out which. Control resumes within an hour."
     }
   },
   "exceptions": {

@@ -49,6 +49,19 @@ ORPHAN_KEEP: Final = timedelta(days=30)
 EVENT_KEEP: Final = timedelta(days=30)
 EVENT_MAX: Final = 5000
 
+# Control (ADR 0007). A new target waits this long before it is sent, so dragging a point in the
+# editor or several quick changes send one command.
+COMMAND_SETTLE: Final = timedelta(seconds=5)
+# After each attempt, wait this long for the device to report the value before trying again;
+# after the last one Termoplan gives up and raises a repair.
+COMMAND_VERIFY: Final = (timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=5))
+COMMAND_TIMEOUT: Final = timedelta(seconds=20)
+# A device Termoplan gave up on is tried again after this long, or as soon as it comes back.
+COMMAND_HOLD: Final = timedelta(hours=1)
+# A fuse against a fault that would flood a battery-powered valve with commands.
+COMMAND_LIMIT: Final = 20
+COMMAND_LIMIT_WINDOW: Final = timedelta(hours=1)
+
 SIGNAL_ROOM_UPDATED: Final = f"{DOMAIN}_room_updated_{{}}"
 
 
@@ -65,6 +78,8 @@ class EventType(StrEnum):
     SCHEDULE_CHANGED = "schedule_changed"
     MANUAL_CHANGE = "manual_change"
     WOULD_COMMAND = "would_command"
+    COMMAND = "command"
+    COMMAND_FAILED = "command_failed"
     OVERRIDE_ENDED = "override_ended"
     CONTROL_CHANGED = "control_changed"
     CONFIG_RELOADED = "config_reloaded"

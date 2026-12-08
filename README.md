@@ -21,16 +21,34 @@ Later changes are under **Configure** on the integration's page, and apply immed
   temperature sensor (optional; otherwise the first thermostat's reading), heating indicator
   (optional, for devices without `hvac_action`) and colour.
 - **Add a room**, **Remove rooms**, **Find new ones in areas** (thermostats not in any room yet).
-- **General settings**: observe only (on; this version never sends commands to devices), who
+- **General settings**: observe only (on by default: Termoplan sends nothing to devices), who
   may edit schedules (all users or administrators) and an optional outdoor temperature sensor.
 
 Schedules are edited in the cards and stored in Home Assistant. A removed room keeps its schedule
 for 30 days, so it comes back if the room is added again.
 
 Each room gets a device with: planned temperature, next temperature, next change, manual override,
-and a control switch (stored, without effect while Termoplan only observes). The event log
-(`termoplan/events`) records manual setpoint changes and what Termoplan would have commanded;
-diagnostics contain everything needed to analyse a room.
+a **Control** switch and a **Resume schedule** button. The event log (`termoplan/events`) records
+manual setpoint changes, commands and what Termoplan would have commanded; diagnostics contain
+everything needed to analyse a room, including how quickly each device confirmed its setpoints.
+
+## Control
+Termoplan sets a room's thermostats only when **Observe only** is off (Configure → General
+settings) **and** the room's **Control** switch is on. Start with one room and watch its events
+for a few days before switching on the next.
+
+- At each change of the plan, every thermostat of the room gets the planned value, rounded to the
+  device's step and kept within its limits. A device in `auto` (its own program) is switched to
+  `heat`; a device that is **off stays off**.
+- Termoplan waits for the device to report the new value and tries again after 30 s, 2 min and
+  5 min. Then it gives up for an hour (or until the device reports again) and raises a repair.
+  At most 20 commands per device and hour, to protect batteries.
+- A **manual change** on any thermostat of the room (on the device, in Home Assistant or by an
+  automation) holds for the whole room until the plan's next change; **Resume schedule** ends it
+  earlier. Setting the device back to the planned value ends it too.
+- After Home Assistant starts, Termoplan waits a minute, then brings devices that differ back to
+  the plan (for example after a battery change). A device that was unavailable is set when it
+  returns. A check every 5 minutes repeats commands a device dropped.
 
 ## Schedule card
 Add the card from the dashboard editor ("Termoplan: heating schedule") or in YAML:

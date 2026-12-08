@@ -163,7 +163,12 @@ export const pl: Strings = {
       plan_changed: "zmienił się plan",
       back_to_plan: "zadana znów zgodna z planem",
       no_schedule: "pomieszczenie nie ma planu",
+      resumed: "naciśnięto „Wróć do planu”",
     },
+    event_command: "Ustawiono {value} na {entity}",
+    event_command_heat: "Ustawiono {value} na {entity} i włączono tryb grzania",
+    event_command_failed: "Urządzenie {entity} nie przyjęło {value}",
+    event_command_limited: "Wstrzymano polecenia dla {entity}: za dużo w ciągu godziny",
     event_schedule: "Zmieniono plan",
     event_control_on: "Włączono sterowanie",
     event_control_off: "Wyłączono sterowanie",
@@ -174,7 +179,7 @@ export const pl: Strings = {
   },
   errors: {
     not_loaded:
-      "Integracja Termoplan nie jest skonfigurowana. Dodaj sekcję termoplan: do configuration.yaml i uruchom ponownie Home Assistant.",
+      "Integracja Termoplan nie jest skonfigurowana. Dodaj ją w Ustawienia → Urządzenia oraz usługi → Dodaj integrację.",
     protocol: "Termoplan wysłał dane, których ta karta nie rozumie. Odśwież stronę.",
     connection: "Brak połączenia z Home Assistant.",
     api_mismatch:
