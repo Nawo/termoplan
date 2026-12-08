@@ -9,6 +9,13 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - Integration icon and logo (`custom_components/termoplan/brand/`, shown by Home Assistant 2026.3 and
   later); sources in `docs/brand/`.
+- The cards say when the page still runs cards of another version than the integration (after an
+  update without reloading the page) and ask to reload it.
+- Screenshots in the README.
+
+### Fixed
+- Overview tiles: a long room name no longer clips the "heating" badge on narrow screens; the badge
+  moves below the name.
 
 ## [0.2.0b1] - 2026-12-08
 Second beta: control, off by default.

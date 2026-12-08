@@ -180,6 +180,8 @@ export const en = {
     protocol: "Termoplan sent data this card does not understand. Reload the page.",
     connection: "No connection to Home Assistant.",
     api_mismatch: "Termoplan was updated. Restart Home Assistant to finish the update.",
+    version_mismatch:
+      "Termoplan {integration} is running, but this page has the cards of {cards}. Reload the page; if this stays, restart Home Assistant.",
     no_rooms: "No rooms are configured. Add them to the termoplan: section of configuration.yaml.",
     unknown_room: "The room {room} is not configured in Termoplan.",
   },

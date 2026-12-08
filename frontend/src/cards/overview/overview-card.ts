@@ -39,8 +39,14 @@ import type { HouseRow } from "../../ui/house-chart";
 import "../../ui/room-chart";
 import type { Marker } from "../../ui/room-chart";
 import { controls, roomControls, tokens } from "../../ui/styles";
-import { API_VERSION } from "../../version";
-import { isHeating, measuredTenths, nowIn, visibleRooms, whenLabel } from "../shared";
+import {
+  isHeating,
+  measuredTenths,
+  nowIn,
+  versionNotice,
+  visibleRooms,
+  whenLabel,
+} from "../shared";
 import {
   OVERVIEW_TYPE,
   type OverviewConfig,
@@ -273,8 +279,7 @@ export class OverviewCard extends LitElement {
         ? undefined
         : (this.#loaded.get(wanted.key) ?? this.#latest(wanted.key.split("|")[0] ?? ""));
     return this.#frame(
-      html`${head}
-      ${state.info.api_version !== API_VERSION ? html`<div class="notice error" role="alert">${strings.errors.api_mismatch}</div>` : nothing}
+      html`${head} ${versionNotice(state.info, strings)}
       ${this.tab === "house" ? this.#house(context, loaded) : this.#rooms(context, loaded)}`,
     );
   }
@@ -744,9 +749,10 @@ export class OverviewCard extends LitElement {
       }
       .tile .row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
+        gap: 4px 6px;
       }
       .tile .name {
         display: flex;
@@ -772,6 +778,8 @@ export class OverviewCard extends LitElement {
         overflow-wrap: anywhere;
       }
       .tile .pill {
+        /* A long room name pushes the badge to the next line instead of clipping it. */
+        flex: none;
         background: var(--tp-surface-2);
       }
       .dayline {

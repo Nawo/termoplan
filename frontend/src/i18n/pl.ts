@@ -184,6 +184,8 @@ export const pl: Strings = {
     connection: "Brak połączenia z Home Assistant.",
     api_mismatch:
       "Termoplan został zaktualizowany. Uruchom ponownie Home Assistant, aby dokończyć aktualizację.",
+    version_mismatch:
+      "Działa Termoplan {integration}, a ta strona ma karty w wersji {cards}. Odśwież stronę; jeśli to nie pomoże, uruchom ponownie Home Assistant.",
     no_rooms:
       "Nie skonfigurowano pomieszczeń. Dodaj je w sekcji termoplan: pliku configuration.yaml.",
     unknown_room: "Pomieszczenia {room} nie ma w konfiguracji Termoplanu.",

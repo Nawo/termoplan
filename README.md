@@ -8,12 +8,16 @@
 Weekly heating schedules for Home Assistant, edited on a graph, with a whole-house view of plans
 and of when heating actually ran.
 
-**Status: under development, not ready for use.** [Polska wersja](README.pl.md).
+**Status: beta.** Tested in one home; expect changes before 1.0. [Polska wersja](README.pl.md).
 
 - An integration that stores schedules and applies them to your `climate` entities (thermostatic
   radiator valves, floor heating, …). Rooms are set up in the UI, proposed from your areas.
 - A schedule editor card: drag points on a graph or type exact times.
 - An overview card: all rooms on one time axis, setpoints next to the real heating activity.
+
+![The overview card: every room's setpoints and heating over one day](docs/images/overview-house.png)
+
+<sub>Screenshots show the Polish interface; the cards follow Home Assistant's language.</sub>
 
 ## Configuration
 Settings → Devices & services → **Add integration** → **Termoplan**. Termoplan proposes a room
@@ -56,6 +60,12 @@ for a few days before switching on the next.
   returns. A check every 5 minutes repeats commands a device dropped.
 
 ## Schedule card
+![The schedule card: one day on a graph, the list of points, the week and copying](docs/images/schedule-card.png)
+
+On a phone the editor and the overview stack into one column:
+
+<img alt="Both cards on a phone" src="docs/images/phone.jpg" width="480">
+
 Add the card from the dashboard editor ("Termoplan: heating schedule") or in YAML:
 
 ```yaml
@@ -74,6 +84,10 @@ elsewhere at the same time, the card asks which version to keep. Updating the ca
 browser reload.
 
 ## Overview card
+![The heat map: planned and actual setpoints per room, heating underneath](docs/images/overview-heatmap.png)
+
+![A room's history: measured temperature, actual and planned setpoint, heating and statistics](docs/images/overview-room.png)
+
 ```yaml
 type: custom:termoplan-overview-card
 title: Heating            # optional

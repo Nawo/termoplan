@@ -1,5 +1,7 @@
 /** Helpers shared by the cards: which rooms to show and what their devices report now. */
 
+import { html, nothing, type TemplateResult } from "lit";
+
 import { formatMinute } from "../core/format";
 import type { Weekday } from "../core/schedule";
 import { toTenths } from "../core/temps";
@@ -7,11 +9,29 @@ import { addDays, localDateOf, weekdayOf, type Zone } from "../core/zoned";
 import type { Info, RoomInfo } from "../data/api";
 import type { HomeAssistant } from "../data/hass";
 import { fill, type Strings } from "../i18n";
+import { API_VERSION, CARDS_VERSION } from "../version";
 
 /** The weekday and minute of the day at an instant, in the server's time zone. */
 export interface Now {
   readonly day: Weekday;
   readonly minute: number;
+}
+
+/**
+ * Tells the user when the cards and the integration do not match: an incompatible API needs a
+ * restart of Home Assistant; another version usually means the page still runs the cards from
+ * before an update.
+ */
+export function versionNotice(info: Info, strings: Strings): TemplateResult | typeof nothing {
+  if (info.api_version !== API_VERSION) {
+    return html`<div class="notice error" role="alert">${strings.errors.api_mismatch}</div>`;
+  }
+  if (info.version !== CARDS_VERSION) {
+    return html`<div class="notice warn" role="status">
+      ${fill(strings.errors.version_mismatch, { integration: info.version, cards: CARDS_VERSION })}
+    </div>`;
+  }
+  return nothing;
 }
 
 /** Rooms the card shows, in the card's order when it lists them. */

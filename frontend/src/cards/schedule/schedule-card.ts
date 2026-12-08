@@ -54,6 +54,7 @@ import {
   nowIn,
   visibleRooms,
   whenLabel,
+  versionNotice,
 } from "../shared";
 import { CARD_TYPE, parseConfig, type ScheduleCardConfig } from "./config";
 
@@ -244,7 +245,7 @@ export class ScheduleCard extends LitElement {
     const dayName = strings.days.long[day] ?? "";
 
     return html`
-      ${apiMismatch ? html`<div class="notice error" role="alert">${strings.errors.api_mismatch}</div>` : nothing}
+      ${versionNotice(info, strings)}
       ${rooms.length > 1 ? this.#roomList(hass, info, rooms, room, strings, locale) : nothing}
       ${this.#status(hass, strings, room, data, tz, locale, hour12)}
       ${info.observation_only ? html`<div class="sub obs">${strings.editor.observation}</div>` : nothing}

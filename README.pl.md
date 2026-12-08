@@ -8,12 +8,14 @@
 Tygodniowe harmonogramy ogrzewania dla Home Assistant, ustawiane na wykresie, z podglądem całego
 domu: planu i tego, kiedy ogrzewanie faktycznie działało.
 
-**Stan: w trakcie tworzenia, jeszcze nie do użytku.** [English version](README.md).
+**Stan: beta.** Testowany w jednym domu; przed wersją 1.0 możliwe zmiany. [English version](README.md).
 
 - Integracja przechowuje harmonogramy i ustawia je na encjach `climate` (głowice termostatyczne,
   podłogówka…). Pomieszczenia ustawia się w interfejsie, z propozycją na podstawie obszarów.
 - Karta edytora harmonogramu: przeciąganie punktów na wykresie albo wpisanie dokładnej godziny.
 - Karta przeglądu: wszystkie pomieszczenia na jednej osi czasu, plan obok rzeczywistego grzania.
+
+![Karta przeglądu: zadane i grzanie we wszystkich pomieszczeniach w ciągu dnia](docs/images/overview-house.png)
 
 ## Konfiguracja
 Ustawienia → Urządzenia oraz usługi → **Dodaj integrację** → **Termoplan**. Termoplan proponuje
@@ -60,6 +62,12 @@ następne.
   wróci. Kontrola co 5 minut powtarza polecenia, które urządzenie zgubiło.
 
 ## Karta harmonogramu
+![Karta harmonogramu: dzień na wykresie, lista punktów, tydzień i kopiowanie](docs/images/schedule-card.png)
+
+Na telefonie edytor i przegląd układają się w jedną kolumnę:
+
+<img alt="Obie karty na telefonie" src="docs/images/phone.jpg" width="480">
+
 Kartę dodasz w edytorze pulpitu („Termoplan: harmonogram ogrzewania”) albo w YAML:
 
 ```yaml
@@ -78,6 +86,10 @@ ktoś w tym samym czasie zmieni ten sam dzień w innym miejscu, karta zapyta, kt
 Aktualizacja kart wymaga tylko odświeżenia przeglądarki.
 
 ## Karta przeglądu
+![Mapa ciepła: zadana wg planu i faktyczna w każdym pomieszczeniu, pod spodem grzanie](docs/images/overview-heatmap.png)
+
+![Historia pomieszczenia: temperatura zmierzona, zadana faktyczna i wg planu, grzanie i statystyki](docs/images/overview-room.png)
+
 ```yaml
 type: custom:termoplan-overview-card
 title: Ogrzewanie         # opcjonalnie

@@ -53,7 +53,12 @@ function must<T>(value: T | null | undefined, what = "element"): T {
 }
 
 async function mount(
-  options: { config?: Record<string, unknown>; width?: number; historyError?: string } = {},
+  options: {
+    config?: Record<string, unknown>;
+    width?: number;
+    historyError?: string;
+    officeName?: string;
+  } = {},
 ): Promise<Mounted> {
   const connection = new FakeConnection();
   const requests: Record<string, unknown>[] = [];
@@ -106,7 +111,14 @@ async function mount(
   });
   connection.push?.({
     type: "config",
-    info: INFO2,
+    info: {
+      ...INFO2,
+      rooms: INFO2.rooms.map((r) =>
+        r.key === "biuro" && options.officeName !== undefined
+          ? { ...r, name: options.officeName }
+          : r,
+      ),
+    },
     rooms: {
       salon: {
         ...roomMessage("salon", 3, WEEK),
@@ -333,6 +345,27 @@ describe("layout", () => {
     });
     return found;
   }
+
+  it("asks to reload the page when the integration runs another version", async () => {
+    const { root, connection } = await mount();
+    connection.push?.({ type: "config", info: { ...INFO2, version: "9.9.9" }, rooms: {} });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(root.querySelector('.notice[role="status"]')?.textContent).toContain(
+      "Działa Termoplan 9.9.9",
+    );
+  });
+
+  it("a long room name moves the heating badge below it instead of clipping it", async () => {
+    const { root } = await mount({ width: 360, officeName: "Pokój gościnny na poddaszu" });
+    const tile = must(root.querySelectorAll<HTMLElement>(".tile")[1]);
+    const pill = must(tile.querySelector<HTMLElement>(".pill"));
+    expect(pill.scrollWidth).toBeLessThanOrEqual(pill.clientWidth);
+    expect(pill.getBoundingClientRect().right).toBeLessThanOrEqual(
+      tile.getBoundingClientRect().right,
+    );
+    const name = must(tile.querySelector<HTMLElement>(".name span"));
+    expect(name.textContent).toBe("Pokój gościnny na poddaszu");
+  });
 
   for (const width of [300, 360, 390, 520, 820, 1100, 1400]) {
     it(`nothing overlaps or overflows at ${String(width)} px`, async () => {
