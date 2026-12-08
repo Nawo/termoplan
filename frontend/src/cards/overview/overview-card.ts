@@ -172,7 +172,8 @@ export class OverviewCard extends LitElement {
     if (room === undefined) {
       return null;
     }
-    const end = Math.floor(this.now / 60_000) * 60_000;
+    // Not rounded down: a state recorded within the current minute must be included.
+    const end = this.now;
     return {
       key: `rooms|${room.key}|${this.range}|${revisions}`,
       request: {

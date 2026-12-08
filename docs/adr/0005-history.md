@@ -27,5 +27,7 @@ ten rooms are megabytes; the plan for past days must be the plan of that time, n
    without measurements (23 or 25 hours on DST days); "Rooms" asks for one room's range with
    720 points. Ranges that include now refresh about every minute; any new schedule revision
    changes the cache key and refetches at once; past days are not refetched.
+   Ranges end at the card's clock, not at the last full minute: on a fresh instance the only
+   state of a sensor may be seconds old (found by the e2e test in CI).
 7. **Deferred:** a live preview of a plan being dragged in the editor (it appears in the overview
    after the autosave, within about a second).

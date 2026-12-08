@@ -281,6 +281,13 @@ describe("rooms", () => {
     ).toBe(168 * H);
   });
 
+  it("asks for history up to this very moment, not the last full minute", async () => {
+    vi.setSystemTime(NOW + 42_000);
+    const { requests } = await mount({ config: { default_view: "rooms" } });
+    // A fresh instance may have only a state recorded seconds ago; it must be in range.
+    expect(requests[0]?.["end"]).toBe(new Date(NOW + 42_000).toISOString());
+  });
+
   it("refreshes data that includes now about every minute", async () => {
     const { card, requests } = await mount({ config: { default_view: "rooms" } });
     const before = requests.length;
