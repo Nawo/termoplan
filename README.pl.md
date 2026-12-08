@@ -6,34 +6,28 @@ domu: planu i tego, kiedy ogrzewanie faktycznie działało.
 **Stan: w trakcie tworzenia, jeszcze nie do użytku.** [English version](README.md).
 
 - Integracja przechowuje harmonogramy i ustawia je na encjach `climate` (głowice termostatyczne,
-  podłogówka…). Pomieszczenia definiuje się w `configuration.yaml`.
+  podłogówka…). Pomieszczenia ustawia się w interfejsie, z propozycją na podstawie obszarów.
 - Karta edytora harmonogramu: przeciąganie punktów na wykresie albo wpisanie dokładnej godziny.
 - Karta przeglądu: wszystkie pomieszczenia na jednej osi czasu, plan obok rzeczywistego grzania.
 
 ## Konfiguracja
-Pomieszczenia definiuje się w `configuration.yaml`. Po pierwszym restarcie zmiany wczytuje akcja
-**Termoplan: Wczytaj ponownie** (`termoplan.reload`, tylko administratorzy), bez restartu. Jeśli
-nowy YAML jest błędny, dalej działa poprzednia konfiguracja, a zgłoszenie naprawy opisuje błąd.
+Ustawienia → Urządzenia oraz usługi → **Dodaj integrację** → **Termoplan**. Termoplan proponuje
+pomieszczenie dla każdego obszaru, w którym są encje `climate` (termostat bez obszaru staje się
+osobnym pomieszczeniem), razem z czujnikiem temperatury z obszaru, jeśli taki jest; zaznacz
+wybrane. Bez YAML i bez restartu.
 
-```yaml
-termoplan:
-  observation_only: true      # domyślnie; ta wersja nigdy nie wysyła poleceń do urządzeń
-  edit_permission: all_users  # albo: admins
-  outdoor_temperature: sensor.temperatura_zewnetrzna   # opcjonalnie
-  rooms:
-    salon:                    # klucz: małe litery, cyfry, podkreślenia; nie zmieniaj go
-      name: Salon
-      climate:                # jedna lub więcej encji climate; każda należy do jednego pokoju
-        - climate.salon_glowica_1
-        - climate.salon_glowica_2
-      temperature: sensor.salon_temperatura    # opcjonalnie: czujnik w pokoju
-      heating: binary_sensor.salon_grzeje      # opcjonalnie: dla urządzeń bez hvac_action
-      color: orange           # opcjonalnie: red, pink, purple, indigo, blue, cyan, teal, green,
-                              # lime, amber, orange, brown, grey albo #rrggbb
-```
+Późniejsze zmiany są pod **Konfiguruj** na stronie integracji i działają od razu:
+- **Edytuj pomieszczenie**: nazwa, termostaty (jedna lub więcej encji `climate`; każda należy do
+  jednego pomieszczenia), czujnik temperatury w pomieszczeniu (opcjonalnie; bez niego odczyt
+  pierwszego termostatu), wskaźnik grzania (opcjonalnie, dla urządzeń bez `hvac_action`) i kolor.
+- **Dodaj pomieszczenie**, **Usuń pomieszczenia**, **Wykryj nowe z obszarów** (termostaty, które
+  nie są jeszcze w żadnym pomieszczeniu).
+- **Ustawienia ogólne**: tylko obserwacja (włączona; ta wersja nigdy nie wysyła poleceń do
+  urządzeń), kto może edytować harmonogramy (wszyscy albo administratorzy) i opcjonalny czujnik
+  temperatury zewnętrznej.
 
-Harmonogramy edytuje się w kartach i zapisuje w Home Assistant, nie w YAML. Usunięty pokój
-zachowuje harmonogram przez 30 dni, więc literówka w kluczu go nie kasuje.
+Harmonogramy edytuje się w kartach i zapisuje w Home Assistant. Usunięte pomieszczenie zachowuje
+harmonogram przez 30 dni, więc wraca, gdy dodasz je ponownie.
 
 Każdy pokój dostaje urządzenie z encjami: temperatura wg planu, następna temperatura, następna
 zmiana, ręczna zmiana i przełącznik sterowania (zapisywany, bez skutku, dopóki Termoplan tylko

@@ -95,24 +95,4 @@ climate:
     target_temp: 21
     target_temp_step: 0.5
 
-termoplan:
-  observation_only: true
-  rooms:
-    salon:
-      name: Salon
-      climate: climate.salon_glowica
-      temperature: sensor.salon_temperatura
-      heating: input_boolean.salon_heater
-      color: orange
-    sypialnia:
-      name: Sypialnia
-      climate: climate.sypialnia_glowica
-      temperature: sensor.sypialnia_temperatura
-      heating: input_boolean.sypialnia_heater
-      color: indigo
-    lazienka:
-      name: Łazienka
-      climate: climate.lazienka_podlogowka
-      temperature: sensor.lazienka_temperatura
-      heating: input_boolean.lazienka_heater
-      color: teal
+# Termoplan is added in the UI (scripts/dev_setup.py does it for this instance).

@@ -2,12 +2,114 @@
   "config": {
     "step": {
       "user": {
-        "title": "Termoplan is configured in configuration.yaml",
-        "description": "Add a termoplan: section to configuration.yaml and restart Home Assistant once."
+        "title": "Termoplan",
+        "description": "Found {count} rooms with thermostats in Home Assistant's areas. Select the ones Termoplan should look after. You can change this later under “Configure”.",
+        "data": {
+          "rooms": "Rooms"
+        }
       }
     },
+    "error": {
+      "no_rooms": "Select at least one room."
+    },
     "abort": {
-      "yaml_only": "Termoplan is configured in configuration.yaml. Add a termoplan: section and restart Home Assistant once; later changes apply with the termoplan.reload action."
+      "no_climate": "No thermostat (climate entity) was found. Add your radiator valves to Home Assistant and try again.",
+      "single_instance_allowed": "Termoplan is already set up; change its rooms under “Configure”."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Termoplan",
+        "menu_options": {
+          "edit_room": "Edit a room",
+          "add_room": "Add a room",
+          "remove_room": "Remove rooms",
+          "discover": "Find new ones in areas",
+          "settings": "General settings"
+        }
+      },
+      "edit_room": {
+        "title": "Edit a room",
+        "data": {
+          "room": "Room"
+        }
+      },
+      "room": {
+        "title": "Room",
+        "data": {
+          "name": "Name",
+          "climate": "Thermostats",
+          "temperature": "Room temperature sensor",
+          "heating": "Heating indicator",
+          "color": "Colour"
+        },
+        "data_description": {
+          "climate": "One or more climate entities (radiator valves, floor heating). Each belongs to one room only.",
+          "temperature": "Optional. Without it the first thermostat's own measurement is used.",
+          "heating": "Optional, for devices that do not report hvac_action: a binary sensor, switch or helper that is on while the room heats.",
+          "color": "Optional colour of the room in the cards."
+        }
+      },
+      "remove_room": {
+        "title": "Remove rooms",
+        "description": "Plans of removed rooms are kept for 30 days and come back if the room is added again.",
+        "data": {
+          "rooms": "Rooms"
+        }
+      },
+      "discover": {
+        "title": "New rooms",
+        "description": "Thermostats that are not in any room yet, grouped by area.",
+        "data": {
+          "rooms": "Rooms"
+        }
+      },
+      "settings": {
+        "title": "General settings",
+        "data": {
+          "observation_only": "Observe only",
+          "edit_permission": "Who may change plans",
+          "outdoor_temperature": "Outdoor temperature sensor"
+        },
+        "data_description": {
+          "observation_only": "Termoplan records what it would do but does not change device settings. This version always observes only.",
+          "outdoor_temperature": "Optional, shown in the room history."
+        }
+      }
+    },
+    "error": {
+      "no_climate_selected": "Select at least one thermostat.",
+      "climate_in_other_room": "This thermostat already belongs to another room."
+    },
+    "abort": {
+      "no_rooms": "There are no rooms yet.",
+      "nothing_new": "Every thermostat already belongs to a room."
+    }
+  },
+  "selector": {
+    "color": {
+      "options": {
+        "red": "Red",
+        "pink": "Pink",
+        "purple": "Purple",
+        "indigo": "Indigo",
+        "blue": "Blue",
+        "cyan": "Cyan",
+        "teal": "Teal",
+        "green": "Green",
+        "lime": "Lime",
+        "amber": "Amber",
+        "orange": "Orange",
+        "brown": "Brown",
+        "grey": "Grey"
+      }
+    },
+    "edit_permission": {
+      "options": {
+        "all_users": "All users",
+        "admins": "Administrators only"
+      }
     }
   },
   "entity": {
@@ -34,13 +136,9 @@
     }
   },
   "issues": {
-    "invalid_yaml": {
-      "title": "Termoplan configuration is invalid",
-      "description": "Reloading the termoplan: section of configuration.yaml failed, so the previous configuration is still in use.\n\n{error}\n\nFix the configuration and run the termoplan.reload action again."
-    },
     "entity_missing": {
       "title": "Room {room} refers to missing entities",
-      "description": "The room {room} in configuration.yaml refers to entities that do not exist: {entities}. Correct the entity IDs and run the termoplan.reload action."
+      "description": "The room {room} refers to entities that do not exist: {entities}. Correct the room under Termoplan → Configure → Edit a room."
     },
     "unit_mismatch": {
       "title": "Termoplan needs degrees Celsius",
@@ -48,13 +146,12 @@
     },
     "control_not_available": {
       "title": "Termoplan only observes in this version",
-      "description": "observation_only is set to false, but this version of Termoplan cannot control devices yet. It records what it would do in the event log instead."
+      "description": "“Observe only” is switched off, but this version of Termoplan cannot control devices yet. It records what it would do in the event log instead."
     }
   },
-  "services": {
-    "reload": {
-      "name": "Reload",
-      "description": "Applies the termoplan: section of configuration.yaml without restarting Home Assistant."
+  "exceptions": {
+    "invalid_options": {
+      "message": "Termoplan's stored configuration is invalid: {error}. Correct it under “Configure”."
     }
   }
 }

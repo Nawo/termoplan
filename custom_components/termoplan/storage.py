@@ -1,6 +1,6 @@
 """Persistent state: schedules with revision history, and runtime state with the event log.
 
-Schedules are edited in the cards, not in YAML, so they live in ``.storage``. Every save creates
+Schedules are edited in the cards and live in ``.storage``. Every save creates
 a revision with the instant it took effect; the history view draws past days with the plan that
 was in force then, not with today's plan.
 """
@@ -133,7 +133,7 @@ class _RoomSchedules:
 
 
 class ScheduleStore:
-    """Schedules of all rooms, including rooms removed from YAML for ``ORPHAN_KEEP``."""
+    """Schedules of all rooms, including removed rooms for ``ORPHAN_KEEP``."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Create the store; call ``async_load`` before use."""
@@ -211,9 +211,9 @@ class ScheduleStore:
         return revision
 
     def sync_rooms(self, configured: set[str], now: datetime) -> None:
-        """Mark rooms missing from YAML as orphaned and forget them after ``ORPHAN_KEEP``.
+        """Mark rooms no longer configured as orphaned and forget them after ``ORPHAN_KEEP``.
 
-        A typo in a room key must not wipe its schedule; restoring the key restores the plan.
+        Removing a room by mistake must not wipe its schedule; adding it back restores the plan.
         """
         changed = False
         for key, entry in list(self._rooms.items()):

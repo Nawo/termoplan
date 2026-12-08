@@ -1,18 +1,28 @@
 {
   "entity": {
     "binary_sensor": {
-      "manual_override": { "default": "mdi:hand-back-right" }
+      "manual_override": {
+        "default": "mdi:hand-back-right"
+      }
     },
     "sensor": {
-      "planned_temperature": { "default": "mdi:calendar-clock" },
-      "next_temperature": { "default": "mdi:thermometer-chevron-up" },
-      "next_change": { "default": "mdi:clock-start" }
+      "planned_temperature": {
+        "default": "mdi:calendar-clock"
+      },
+      "next_temperature": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "next_change": {
+        "default": "mdi:clock-start"
+      }
     },
     "switch": {
-      "control": { "default": "mdi:radiator-off", "state": { "on": "mdi:radiator" } }
+      "control": {
+        "default": "mdi:radiator-off",
+        "state": {
+          "on": "mdi:radiator"
+        }
+      }
     }
-  },
-  "services": {
-    "reload": { "service": "mdi:reload" }
   }
 }

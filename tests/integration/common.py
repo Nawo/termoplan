@@ -6,9 +6,10 @@ import json
 from pathlib import Path
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.termoplan.const import DOMAIN
 from custom_components.termoplan.hub import DATA_HUB, TermoplanHub
@@ -23,13 +24,17 @@ SYPIALNIA = "climate.sypialnia"
 # Monday 2027-01-04 05:00 in Warsaw (CET): the plan below is at 18.0 until 06:00.
 START = "2027-01-04T04:00:00+00:00"
 
-CONFIG: dict[str, Any] = {
-    DOMAIN: {
-        "rooms": {
-            "salon": {"name": "Salon", "climate": [SALON], "color": "blue"},
-            "sypialnia": {"name": "Sypialnia", "climate": SYPIALNIA},
-        }
-    }
+
+def room(key: str, name: str, *climate: str, **extra: str | None) -> dict[str, Any]:
+    """A room as stored in the config entry's options."""
+    return {"key": key, "name": name, "climate": list(climate), **extra}
+
+
+OPTIONS: dict[str, Any] = {
+    "rooms": [
+        room("salon", "Salon", SALON, color="blue"),
+        room("sypialnia", "Sypialnia", SYPIALNIA),
+    ]
 }
 
 # Every day: 18.0 from 00:00, 21.0 from 06:00, 18.0 from 22:00.
@@ -60,15 +65,26 @@ def set_climate(
 
 
 async def setup_termoplan(
-    hass: HomeAssistant, config: dict[str, Any] | None = None
+    hass: HomeAssistant, options: dict[str, Any] | None = None
 ) -> TermoplanHub:
     """Set up Termoplan in Warsaw time with both climate entities present."""
     await hass.config.async_set_time_zone(TZ)
     set_climate(hass, SALON, 200)
     set_climate(hass, SYPIALNIA, 190)
-    assert await async_setup_component(hass, DOMAIN, CONFIG if config is None else config)
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Termoplan", options=OPTIONS if options is None else options
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return hass.data[DATA_HUB]
+
+
+def entry_of(hass: HomeAssistant) -> ConfigEntry:
+    """The Termoplan config entry."""
+    entries = hass.config_entries.async_entries(DOMAIN)
+    assert len(entries) == 1
+    return entries[0]
 
 
 def events_of(hub: TermoplanHub, event_type: str) -> list[dict[str, Any]]:

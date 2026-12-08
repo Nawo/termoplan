@@ -1,6 +1,7 @@
 # ADR 0003: YAML-configured integration that observes first
 
-Date: 2026-12-07. Status: accepted.
+Date: 2026-12-07. Status: accepted; decisions 1 and 2 superseded by
+[ADR 0006](0006-ui-configuration.md).
 
 ## Context
 Rooms and their devices are declared in `configuration.yaml` (maintainer's decision); schedules

@@ -15,8 +15,8 @@ First beta: observes only, never sends commands to devices.
   (gap points fire at the gap end, no revert during the repeated hour), next real change and plan
   segments; identical Python and TypeScript implementations checked by shared and differential
   vectors.
-- Integration in observation mode: rooms from YAML (validated, with `termoplan.reload` and a repair
-  for invalid YAML), schedules with revision history, room devices and entities, event log of
+- Integration in observation mode: set up in the UI with rooms proposed from Home Assistant areas
+  and edited under Configure (no YAML, no restart), schedules with revision history, room devices and entities, event log of
   manual changes and of what would be commanded, WebSocket API (`spec/api.md`), diagnostics,
   repairs, English and Polish translations. No code that sends commands to devices.
 - Schedule card (`custom:termoplan-schedule-card`): drag, keyboard and list editing, week view,

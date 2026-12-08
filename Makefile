@@ -50,6 +50,7 @@ check: lint test build
 dev: build
 	docker compose -f dev/docker-compose.yml up -d
 	uv run python scripts/onboard.py
+	uv run python -m scripts.dev_setup
 
 dev-down:
 	docker compose -f dev/docker-compose.yml down

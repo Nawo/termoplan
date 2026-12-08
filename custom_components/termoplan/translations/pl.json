@@ -2,12 +2,114 @@
   "config": {
     "step": {
       "user": {
-        "title": "Termoplan konfiguruje się w pliku configuration.yaml",
-        "description": "Dodaj sekcję termoplan: do pliku configuration.yaml i jeden raz uruchom ponownie Home Assistant."
+        "title": "Termoplan",
+        "description": "Znaleziono {count} pomieszczeń z termostatami w obszarach Home Assistant. Zaznacz te, którymi ma się zajmować Termoplan. Później zmienisz to w „Konfiguruj”.",
+        "data": {
+          "rooms": "Pomieszczenia"
+        }
       }
     },
+    "error": {
+      "no_rooms": "Zaznacz co najmniej jedno pomieszczenie."
+    },
     "abort": {
-      "yaml_only": "Termoplan konfiguruje się w pliku configuration.yaml. Dodaj sekcję termoplan: i jeden raz uruchom ponownie Home Assistant; późniejsze zmiany wczytuje akcja termoplan.reload."
+      "no_climate": "Nie znaleziono żadnego termostatu (encji climate). Dodaj głowice do Home Assistant i spróbuj ponownie.",
+      "single_instance_allowed": "Termoplan jest już skonfigurowany; pomieszczenia zmienisz w „Konfiguruj”."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Termoplan",
+        "menu_options": {
+          "edit_room": "Edytuj pomieszczenie",
+          "add_room": "Dodaj pomieszczenie",
+          "remove_room": "Usuń pomieszczenia",
+          "discover": "Wykryj nowe z obszarów",
+          "settings": "Ustawienia ogólne"
+        }
+      },
+      "edit_room": {
+        "title": "Edytuj pomieszczenie",
+        "data": {
+          "room": "Pomieszczenie"
+        }
+      },
+      "room": {
+        "title": "Pomieszczenie",
+        "data": {
+          "name": "Nazwa",
+          "climate": "Termostaty",
+          "temperature": "Czujnik temperatury w pomieszczeniu",
+          "heating": "Wskaźnik grzania",
+          "color": "Kolor"
+        },
+        "data_description": {
+          "climate": "Jedna lub więcej encji climate (głowice, podłogówka). Każda należy tylko do jednego pomieszczenia.",
+          "temperature": "Opcjonalnie. Bez czujnika używany jest pomiar pierwszego termostatu.",
+          "heating": "Opcjonalnie, dla urządzeń, które nie podają hvac_action: czujnik binarny, przełącznik albo pomocnik włączony, gdy pomieszczenie grzeje.",
+          "color": "Opcjonalny kolor pomieszczenia w kartach."
+        }
+      },
+      "remove_room": {
+        "title": "Usuń pomieszczenia",
+        "description": "Plany usuniętych pomieszczeń są przechowywane przez 30 dni; po ponownym dodaniu pomieszczenia wracają.",
+        "data": {
+          "rooms": "Pomieszczenia"
+        }
+      },
+      "discover": {
+        "title": "Nowe pomieszczenia",
+        "description": "Termostaty, które nie należą jeszcze do żadnego pomieszczenia, pogrupowane według obszarów.",
+        "data": {
+          "rooms": "Pomieszczenia"
+        }
+      },
+      "settings": {
+        "title": "Ustawienia ogólne",
+        "data": {
+          "observation_only": "Tylko obserwuj",
+          "edit_permission": "Kto może zmieniać plany",
+          "outdoor_temperature": "Czujnik temperatury na zewnątrz"
+        },
+        "data_description": {
+          "observation_only": "Termoplan zapisuje, co by zrobił, ale nie zmienia ustawień urządzeń. Ta wersja zawsze tylko obserwuje.",
+          "outdoor_temperature": "Opcjonalnie, pokazywany w historii pomieszczeń."
+        }
+      }
+    },
+    "error": {
+      "no_climate_selected": "Wybierz co najmniej jeden termostat.",
+      "climate_in_other_room": "Ten termostat należy już do innego pomieszczenia."
+    },
+    "abort": {
+      "no_rooms": "Nie ma jeszcze żadnych pomieszczeń.",
+      "nothing_new": "Wszystkie termostaty należą już do pomieszczeń."
+    }
+  },
+  "selector": {
+    "color": {
+      "options": {
+        "red": "Czerwony",
+        "pink": "Różowy",
+        "purple": "Fioletowy",
+        "indigo": "Indygo",
+        "blue": "Niebieski",
+        "cyan": "Cyjan",
+        "teal": "Morski",
+        "green": "Zielony",
+        "lime": "Limonkowy",
+        "amber": "Bursztynowy",
+        "orange": "Pomarańczowy",
+        "brown": "Brązowy",
+        "grey": "Szary"
+      }
+    },
+    "edit_permission": {
+      "options": {
+        "all_users": "Wszyscy użytkownicy",
+        "admins": "Tylko administratorzy"
+      }
     }
   },
   "entity": {
@@ -34,13 +136,9 @@
     }
   },
   "issues": {
-    "invalid_yaml": {
-      "title": "Konfiguracja Termoplanu jest błędna",
-      "description": "Nie udało się wczytać sekcji termoplan: z pliku configuration.yaml, więc nadal działa poprzednia konfiguracja.\n\n{error}\n\nPopraw konfigurację i ponownie uruchom akcję termoplan.reload."
-    },
     "entity_missing": {
       "title": "Pomieszczenie {room} wskazuje nieistniejące encje",
-      "description": "Pomieszczenie {room} w configuration.yaml wskazuje encje, których nie ma: {entities}. Popraw identyfikatory encji i uruchom akcję termoplan.reload."
+      "description": "Pomieszczenie {room} wskazuje encje, których nie ma: {entities}. Popraw je w Termoplan → Konfiguruj → Edytuj pomieszczenie."
     },
     "unit_mismatch": {
       "title": "Termoplan wymaga stopni Celsjusza",
@@ -48,13 +146,12 @@
     },
     "control_not_available": {
       "title": "Ta wersja Termoplanu tylko obserwuje",
-      "description": "Ustawiono observation_only: false, ale ta wersja Termoplanu nie potrafi jeszcze sterować urządzeniami. Zamiast tego zapisuje w dzienniku zdarzeń, co by zrobiła."
+      "description": "Wyłączono „Tylko obserwuj”, ale ta wersja Termoplanu nie potrafi jeszcze sterować urządzeniami. Zamiast tego zapisuje w dzienniku zdarzeń, co by zrobiła."
     }
   },
-  "services": {
-    "reload": {
-      "name": "Wczytaj ponownie",
-      "description": "Wczytuje sekcję termoplan: z pliku configuration.yaml bez ponownego uruchamiania Home Assistanta."
+  "exceptions": {
+    "invalid_options": {
+      "message": "Zapisana konfiguracja Termoplanu jest nieprawidłowa: {error}. Popraw ją w „Konfiguruj”."
     }
   }
 }

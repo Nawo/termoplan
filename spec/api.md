@@ -34,7 +34,7 @@ Returns the configuration and the caller's permissions.
 ## `termoplan/subscribe`
 
 Replies with an empty result, then sends events. The first event is always `config`; it is sent
-again after `termoplan.reload` or a time-zone change, and then replaces everything the client
+again after the rooms or settings change (Configure) or a time-zone change, and then replaces everything the client
 knows.
 
 | `type` | fields | meaning |

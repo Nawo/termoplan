@@ -1,10 +1,11 @@
-"""Loading the integration: config entry, devices, entities and static repairs."""
+"""Loading the config entry: devices, entities, reloads after option changes and repairs."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
@@ -12,31 +13,30 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
+import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.termoplan.const import DOMAIN
 
-from .common import CONFIG, setup_termoplan
+from .common import OPTIONS, START, entry_of, events_of, room, setup_termoplan, week
 
 
-async def test_yaml_creates_one_entry_with_a_device_per_room(
+async def test_entry_creates_a_device_per_room(
     hass: HomeAssistant,
     device_registry: dr.DeviceRegistry,
     entity_registry: er.EntityRegistry,
 ) -> None:
     await setup_termoplan(hass)
 
-    entries = hass.config_entries.async_entries(DOMAIN)
-    assert len(entries) == 1
-    assert entries[0].source == config_entries.SOURCE_IMPORT
-    assert entries[0].state is config_entries.ConfigEntryState.LOADED
-    devices = dr.async_entries_for_config_entry(device_registry, entries[0].entry_id)
+    entry = entry_of(hass)
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    devices = dr.async_entries_for_config_entry(device_registry, entry.entry_id)
     assert {d.name for d in devices} == {"Salon", "Sypialnia"}
     assert {
-        e.unique_id for e in er.async_entries_for_config_entry(entity_registry, entries[0].entry_id)
+        e.unique_id for e in er.async_entries_for_config_entry(entity_registry, entry.entry_id)
     } == {
-        f"{room}_{kind}"
-        for room in ("salon", "sypialnia")
+        f"{key}_{kind}"
+        for key in ("salon", "sypialnia")
         for kind in (
             "planned_temperature",
             "next_temperature",
@@ -49,55 +49,88 @@ async def test_yaml_creates_one_entry_with_a_device_per_room(
     assert hass.states.get("switch.sypialnia_control") is not None
 
 
-async def test_existing_entry_is_reused(hass: HomeAssistant) -> None:
-    MockConfigEntry(domain=DOMAIN, source=config_entries.SOURCE_IMPORT).add_to_hass(hass)
+@pytest.mark.freeze_time(START)
+async def test_option_changes_reload_rooms_and_keep_schedules(
+    hass: HomeAssistant, device_registry: dr.DeviceRegistry
+) -> None:
+    hub = await setup_termoplan(hass)
+    hub.async_set_schedule("sypialnia", week(), base_rev=0, user_id=None)
+    entry = entry_of(hass)
 
-    await setup_termoplan(hass)
-
-    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
-
-
-async def test_entry_is_removed_with_the_yaml_section(hass: HomeAssistant) -> None:
-    MockConfigEntry(domain=DOMAIN, source=config_entries.SOURCE_IMPORT).add_to_hass(hass)
-
-    assert await async_setup_component(hass, DOMAIN, {})
+    hass.config_entries.async_update_entry(
+        entry, options={"rooms": [OPTIONS["rooms"][0], room("biuro", "Biuro", "climate.biuro")]}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
 
+    assert sorted(hub.rooms) == ["biuro", "salon"]
+    assert hass.states.get("sensor.biuro_planned_temperature") is not None
+    assert hass.states.get("sensor.sypialnia_planned_temperature") is None
+    assert (
+        device_registry.async_get_device_by_identifier((DOMAIN, "sypialnia"), entry.entry_id)
+        is None
+    )
+    assert "sypialnia" in hub.schedules.orphaned()
+    assert len(events_of(hub, "config_reloaded")) == 1
+
+    hass.config_entries.async_update_entry(entry, options=OPTIONS)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hub.schedules.orphaned() == {}
+    state = hass.states.get("sensor.sypialnia_planned_temperature")
+    assert state is not None
+    assert state.state == "18.0"
+
+
+async def test_a_reload_without_changes_logs_nothing(hass: HomeAssistant) -> None:
+    hub = await setup_termoplan(hass)
+
+    await hass.config_entries.async_reload(entry_of(hass).entry_id)
+    await hass.async_block_till_done()
+
+    assert events_of(hub, "config_reloaded") == []
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        pytest.param({"rooms": [room("salon", "Salon", "light.salon")]}, id="wrong-domain"),
+        pytest.param(
+            {"rooms": [room("a", "A", "climate.x"), room("b", "B", "climate.x")]},
+            id="climate-twice",
+        ),
+    ],
+)
+async def test_invalid_options_stop_the_entry(hass: HomeAssistant, options: dict[str, Any]) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, options=options)
+    entry.add_to_hass(hass)
+
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+
+    assert entry.state is config_entries.ConfigEntryState.SETUP_ERROR
+
+
+async def test_yaml_is_ignored_with_a_hint(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: {"rooms": {}}})
+
+    assert "termoplan" in caplog.text
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
-async def test_entry_cannot_be_added_from_the_ui(hass: HomeAssistant) -> None:
-    await setup_termoplan(hass)
-
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] in {"yaml_only", "single_instance_allowed"}
-
-
-async def test_user_flow_explains_yaml(hass: HomeAssistant) -> None:
-    await hass.config.async_set_time_zone("UTC")
-
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "yaml_only"
-
-
-async def test_devices_of_removed_rooms_are_detached(
+async def test_devices_of_removed_rooms_are_removed(
     hass: HomeAssistant, device_registry: dr.DeviceRegistry
 ) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, source=config_entries.SOURCE_IMPORT)
+    entry = MockConfigEntry(domain=DOMAIN, options=OPTIONS)
     entry.add_to_hass(hass)
     stale = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={(DOMAIN, "garage")}, name="Garage"
     )
 
-    await setup_termoplan(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
 
     assert device_registry.async_get(stale.id) is None
 
@@ -115,7 +148,7 @@ async def test_non_celsius_system_raises_a_repair(
 async def test_disabling_observation_raises_a_repair(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
-    await setup_termoplan(hass, {DOMAIN: {**CONFIG[DOMAIN], "observation_only": False}})
+    await setup_termoplan(hass, {**OPTIONS, "observation_only": False})
 
     assert issue_registry.async_get_issue(DOMAIN, "control_not_available") is not None
     assert issue_registry.async_get_issue(DOMAIN, "unit_mismatch") is None
@@ -123,7 +156,7 @@ async def test_disabling_observation_raises_a_repair(
 
 async def test_unload_stops_rooms(hass: HomeAssistant) -> None:
     hub = await setup_termoplan(hass)
-    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    entry = entry_of(hass)
 
     assert await hass.config_entries.async_unload(entry.entry_id)
 

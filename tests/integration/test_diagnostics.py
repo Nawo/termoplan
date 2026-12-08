@@ -9,7 +9,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.termoplan.const import DOMAIN
 
-from .common import SALON, START, VERSION, setup_termoplan, week
+from .common import SALON, START, VERSION, room, setup_termoplan, week
 
 
 @pytest.mark.freeze_time(START)
@@ -17,14 +17,7 @@ async def test_diagnostics_cover_rooms_devices_and_events(
     hass: HomeAssistant, hass_client: ClientSessionGenerator
 ) -> None:
     hub = await setup_termoplan(
-        hass,
-        {
-            DOMAIN: {
-                "rooms": {
-                    "salon": {"name": "Salon", "climate": SALON, "temperature": "sensor.missing"}
-                }
-            }
-        },
+        hass, {"rooms": [room("salon", "Salon", SALON, temperature="sensor.missing")]}
     )
     hub.async_set_schedule("salon", week(), base_rev=0, user_id="u")
     entry = hass.config_entries.async_entries(DOMAIN)[0]

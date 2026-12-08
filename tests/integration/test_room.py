@@ -343,3 +343,24 @@ async def test_override_on_a_constant_plan_lasts_until_back_to_plan(
 
     assert _value(hass, OVERRIDE) == "on"
     assert events_of(hub, "override_ended") == []
+
+
+async def test_the_timer_alone_applies_a_transition(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A change at 06:02 is not on the five-minute grid of the periodic check."""
+    freezer.move_to(START)
+    hub = await setup_termoplan(hass)
+    hub.async_set_schedule("salon", week([(0, 180), (362, 210)]), base_rev=0, user_id=None)
+    await hass.async_block_till_done()
+    freezer.move_to("2027-01-04T05:01:00+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert _value(hass, PLANNED) == "18.0"
+
+    freezer.move_to("2027-01-04T05:02:00+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert _value(hass, PLANNED) == "21.0"
+    assert events_of(hub, "would_command")[-1]["data"]["reason"] == "transition"

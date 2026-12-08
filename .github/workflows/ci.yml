@@ -89,6 +89,7 @@ jobs:
         working-directory: frontend
       - run: docker compose -f dev/docker-compose.yml up -d
       - run: uv run --no-project --python 3.14 python scripts/onboard.py --timeout 300
+      - run: uv run python -m scripts.dev_setup
       - run: npx playwright test
         working-directory: frontend
       - if: failure()

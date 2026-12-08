@@ -13,19 +13,16 @@ import pytest
 from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.termoplan.const import DOMAIN
-from tests.integration.common import CONFIG, SALON, setup_termoplan, week
+from tests.integration.common import SALON, room, setup_termoplan, week
 
 T0 = datetime(2027, 1, 4, 4, 0, tzinfo=UTC)  # Monday 05:00 Warsaw
 SENSOR = "sensor.salon_temperature"
 HISTORY_CONFIG = {
-    DOMAIN: {
-        "outdoor_temperature": "sensor.outside",
-        "rooms": {
-            "salon": {"name": "Salon", "climate": SALON, "temperature": SENSOR},
-            "sypialnia": CONFIG[DOMAIN]["rooms"]["sypialnia"],
-        },
-    }
+    "outdoor_temperature": "sensor.outside",
+    "rooms": [
+        room("salon", "Salon", SALON, temperature=SENSOR),
+        room("sypialnia", "Sypialnia", "climate.sypialnia"),
+    ],
 }
 
 
@@ -175,9 +172,7 @@ async def test_heating_entity_and_unset_setpoints(
     hass_ws_client: WebSocketGenerator,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    config = {
-        DOMAIN: {"rooms": {"salon": {"name": "Salon", "climate": SALON, "heating": "switch.salon"}}}
-    }
+    config = {"rooms": [room("salon", "Salon", SALON, heating="switch.salon")]}
     await setup_termoplan(hass, config)
     client = await hass_ws_client(hass)
     hass.states.async_set("switch.salon", "on")

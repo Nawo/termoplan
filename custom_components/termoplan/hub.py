@@ -1,7 +1,7 @@
 """State shared by the integration, its entities and the WebSocket API.
 
 The hub lives from ``async_setup`` until Home Assistant stops, across reloads of the config
-entry, so WebSocket subscriptions and pending store writes survive ``termoplan.reload``.
+entry, so WebSocket subscriptions and pending store writes survive a change of the options.
 """
 
 from __future__ import annotations
@@ -38,7 +38,6 @@ DATA_HUB: HassKey[TermoplanHub] = HassKey(DOMAIN)
 
 type HubListener = Callable[[dict[str, Any]], None]
 
-ISSUE_INVALID_YAML = "invalid_yaml"
 ISSUE_UNIT_MISMATCH = "unit_mismatch"
 ISSUE_CONTROL_NOT_AVAILABLE = "control_not_available"
 ISSUE_ENTITY_MISSING = "entity_missing"
@@ -66,6 +65,7 @@ class TermoplanHub:
         self._listeners: set[HubListener] = set()
         self._unsubscribe: list[Callable[[], None]] = []
         self._missing_issues: set[str] = set()
+        self._configured = False
 
     @callback
     def async_start(self) -> None:
@@ -92,10 +92,13 @@ class TermoplanHub:
 
     @callback
     def async_update_config(self, config: TermoplanConfig) -> None:
-        """Adopt a reloaded YAML section; the caller reloads the config entry afterwards."""
+        """Adopt the entry's configuration; a change after the first one is logged."""
+        changed = self._configured and config != self.config
         self.config = config
+        self._configured = True
         self.async_check_static_issues()
-        self.async_log_event(EventType.CONFIG_RELOADED, None, {}, dt_util.utcnow())
+        if changed:
+            self.async_log_event(EventType.CONFIG_RELOADED, None, {}, dt_util.utcnow())
 
     @callback
     def async_check_static_issues(self) -> None:

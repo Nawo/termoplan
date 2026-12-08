@@ -8,9 +8,9 @@ from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.termoplan.const import API_VERSION, DOMAIN
+from custom_components.termoplan.const import API_VERSION
 
-from .common import CONFIG, START, VERSION, setup_termoplan, week, week_json
+from .common import OPTIONS, START, VERSION, setup_termoplan, week, week_json
 
 
 @pytest.mark.freeze_time(START)
@@ -131,7 +131,7 @@ async def test_only_admins_edit_when_configured(
     hass_ws_client: WebSocketGenerator,
     hass_read_only_access_token: str,
 ) -> None:
-    await setup_termoplan(hass, {DOMAIN: {**CONFIG[DOMAIN], "edit_permission": "admins"}})
+    await setup_termoplan(hass, {**OPTIONS, "edit_permission": "admins"})
     admin = await hass_ws_client(hass)
     user = await hass_ws_client(hass, hass_read_only_access_token)
     message = {"type": "termoplan/schedule/set", "room": "salon", "week": week_json()}
