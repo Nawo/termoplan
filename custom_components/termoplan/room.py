@@ -20,7 +20,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from .actuator import Actuator, Outcome, available, read_device, setpoint_tenths
+from .actuator import Outcome, available, read_device, setpoint_tenths
 from .config import RoomConfig
 from .const import EventType
 from .model.control import Change, Command, device_target, matches
@@ -44,6 +44,7 @@ class RefreshReason(StrEnum):
     RESUMED = "resumed"
     OVERRIDE = "override"
     DEVICE = "device"
+    CONFIG = "config"
 
 
 class OverrideEnd(StrEnum):
@@ -73,12 +74,13 @@ class RoomEngine:
         self.hub = hub
         self.config = config
         self.state = RoomState(None, None, None)
-        self.actuators = {
-            entity_id: Actuator(
-                hass, entity_id, on_sent=self._command_sent, on_outcome=self._command_outcome
+        self.actuators = {entity_id: hub.actuator(entity_id) for entity_id in config.climate}
+        for actuator in self.actuators.values():
+            actuator.bind(
+                on_sent=self._command_sent,
+                on_outcome=self._command_outcome,
+                allowed=self._may_command,
             )
-            for entity_id in config.climate
-        }
         self._cancel_timer: Callable[[], None] | None = None
         self._unsubscribe: list[Callable[[], None]] = []
 
@@ -106,6 +108,14 @@ class RoomEngine:
         """Whether Termoplan may command this room's devices, overrides aside."""
         return self.hub.commands_allowed and self.hub.runtime.control(self.config.key)
 
+    @property
+    def controlled(self) -> bool:
+        """Whether the options let Termoplan control this room once Home Assistant settles."""
+        return not self.hub.config.observation_only and self.hub.runtime.control(self.config.key)
+
+    def _may_command(self) -> bool:
+        return self.commands_allowed and self.hub.runtime.override(self.config.key) is None
+
     @callback
     def async_reconcile(self, reason: RefreshReason) -> None:
         """Give every device its target: the planned value, or none while Termoplan stands by."""
@@ -121,6 +131,9 @@ class RoomEngine:
             return
         self._end_override(OverrideEnd.RESUMED, dt_util.utcnow())
         self.state = RoomState(self.state.planned, self.state.next, None)
+        # Asked for by a person: the limit on repeated commands of one target starts afresh.
+        for actuator in self.actuators.values():
+            actuator.async_forget_repeats()
         self.async_reconcile(RefreshReason.RESUMED)
         self.hub.async_room_updated(self.config.key)
 
@@ -199,13 +212,30 @@ class RoomEngine:
         planned = self.state.planned
         if planned is None:
             return
+        if not self.hub.armed and event.context.user_id is None and self.controlled:
+            # Right after a restart devices settle (a restored state, then their real report);
+            # that is no one's decision, and the plan is applied once Home Assistant settled.
+            return
         if not matches(new, device_target(planned, device), device.step_tenths):
             self.hub.runtime.set_override(key, Override(now, entity_id, new))
-        elif self.hub.runtime.override(key) is not None:
+        elif self.hub.runtime.override(key) is not None and self._all_at_plan(planned):
+            # Every device of the room must be back: one valve returning (for example after its
+            # own open-window function) must not undo a change made on another.
             self._end_override(OverrideEnd.BACK_TO_PLAN, now)
         self.state = RoomState(planned, self.state.next, self.hub.runtime.override(key))
         self.async_reconcile(RefreshReason.OVERRIDE)
         self.hub.async_room_updated(key)
+
+    def _all_at_plan(self, planned: int) -> bool:
+        for entity_id in self.config.climate:
+            device = read_device(self.hass.states.get(entity_id))
+            if (
+                device.available
+                and device.setpoint is not None
+                and not matches(device.setpoint, device_target(planned, device), device.step_tenths)
+            ):
+                return False
+        return True
 
     def _command_sent(
         self, entity_id: str, command: Command, previous: int | None, reason: str

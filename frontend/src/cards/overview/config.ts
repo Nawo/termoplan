@@ -3,16 +3,18 @@
 import * as v from "valibot";
 
 export const OVERVIEW_TYPE = "termoplan-overview-card";
-export const RANGES = ["24h", "3d", "7d"] as const;
-export type Range = (typeof RANGES)[number];
 
+const RoomKeys = v.pipe(v.array(v.pipe(v.string(), v.nonEmpty())), v.nonEmpty());
+
+// Unknown keys are dropped, so options of earlier versions ("default_view", "history_range",
+// "house_chart"; ADR 0008) do not break a dashboard.
 const ConfigSchema = v.object({
   type: v.string(),
   title: v.optional(v.string()),
-  rooms: v.optional(v.pipe(v.array(v.pipe(v.string(), v.nonEmpty())), v.nonEmpty())),
-  default_view: v.optional(v.picklist(["house", "rooms"]), "house"),
-  house_chart: v.optional(v.picklist(["lines", "heatmap"]), "lines"),
-  history_range: v.optional(v.picklist(RANGES), "24h"),
+  /** Rooms with a tile, in this order (default: all). */
+  rooms: v.optional(RoomKeys),
+  /** Rooms drawn on the chart when the card opens (default: all with a tile). */
+  chart_rooms: v.optional(RoomKeys),
 });
 
 export type OverviewConfig = v.InferOutput<typeof ConfigSchema>;
@@ -25,10 +27,3 @@ export function parseOverviewConfig(raw: unknown): OverviewConfig {
   }
   return result.output;
 }
-
-/** Length of a history range in milliseconds and the hours between its time ticks. */
-export const RANGE_SPANS: Readonly<Record<Range, { ms: number; tickHours: number }>> = {
-  "24h": { ms: 24 * 3_600_000, tickHours: 3 },
-  "3d": { ms: 72 * 3_600_000, tickHours: 12 },
-  "7d": { ms: 168 * 3_600_000, tickHours: 24 },
-};

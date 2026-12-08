@@ -18,16 +18,4 @@ export function fill(template: string, values: Readonly<Record<string, string | 
   });
 }
 
-/** Like `fill`, but values may be templates (for emphasis); returns parts to render in order. */
-export function fillParts<T>(
-  template: string,
-  values: Readonly<Record<string, T>>,
-): (string | T)[] {
-  return template.split(/(\{\w+\})/).map((part) => {
-    const name = /^\{(\w+)\}$/.exec(part)?.[1];
-    const value = name === undefined ? undefined : values[name];
-    return value === undefined ? part : value;
-  });
-}
-
 export type { Strings };

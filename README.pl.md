@@ -15,7 +15,9 @@ domu: planu i tego, kiedy ogrzewanie faktycznie działało.
 - Karta edytora harmonogramu: przeciąganie punktów na wykresie albo wpisanie dokładnej godziny.
 - Karta przeglądu: wszystkie pomieszczenia na jednej osi czasu, plan obok rzeczywistego grzania.
 
-![Karta przeglądu: zadane i grzanie we wszystkich pomieszczeniach w ciągu dnia](docs/images/overview-house.png)
+![Karta przeglądu: jeden dzień wybranych pomieszczeń, liczby dnia i zdarzenia](docs/images/overview-house.png)
+
+<sub>Zrzuty ekranu pokazują polski interfejs; karty mówią językiem Home Assistant.</sub>
 
 ## Konfiguracja
 Ustawienia → Urządzenia oraz usługi → **Dodaj integrację** → **Termoplan**. Termoplan proponuje
@@ -62,11 +64,11 @@ następne.
   wróci. Kontrola co 5 minut powtarza polecenia, które urządzenie zgubiło.
 
 ## Karta harmonogramu
-![Karta harmonogramu: dzień na wykresie, lista punktów, tydzień i kopiowanie](docs/images/schedule-card.png)
+![Karta harmonogramu: dzień na wykresie, jego punkty i tydzień; kopiowanie w okienku](docs/images/schedule-card.png)
 
 Na telefonie edytor i przegląd układają się w jedną kolumnę:
 
-<img alt="Obie karty na telefonie" src="docs/images/phone.jpg" width="480">
+<img alt="Obie karty na telefonie" src="docs/images/phone.png" width="560">
 
 Kartę dodasz w edytorze pulpitu („Termoplan: harmonogram ogrzewania”) albo w YAML:
 
@@ -81,29 +83,28 @@ temp_step: 0.5                  # krok temperatury: 0.1, 0.5 lub 1
 
 Punkty przeciągasz na wykresie (domyślnie co 5 minut i co pół stopnia), dwuklik dodaje punkt,
 zaznaczony punkt przesuwasz strzałkami i usuwasz klawiszem Delete, a dokładną godzinę wpisujesz w
-liście; na telefonie najwygodniejsza jest lista z przyciskami − i +. Zmiany zapisują się same. Jeśli
-ktoś w tym samym czasie zmieni ten sam dzień w innym miejscu, karta zapyta, którą wersję zostawić.
+liście punktów; na telefonie najwygodniejsza jest ta lista z przyciskami − i +. Dzień do edycji
+wybierasz w tygodniu.
+**Kopiuj na inne dni…** kopiuje widoczny dzień. Przycisk **?** objaśnia obsługę. Zmiany zapisują
+się same. Jeśli ktoś w tym samym czasie zmieni ten sam dzień w innym miejscu, karta zapyta, którą
+wersję zostawić.
 Aktualizacja kart wymaga tylko odświeżenia przeglądarki.
 
 ## Karta przeglądu
-![Mapa ciepła: zadana wg planu i faktyczna w każdym pomieszczeniu, pod spodem grzanie](docs/images/overview-heatmap.png)
-
-![Historia pomieszczenia: temperatura zmierzona, zadana faktyczna i wg planu, grzanie i statystyki](docs/images/overview-room.png)
-
 ```yaml
 type: custom:termoplan-overview-card
-title: Ogrzewanie         # opcjonalnie
-rooms: [salon, sypialnia] # opcjonalnie
-default_view: house       # house | rooms
-house_chart: lines        # lines | heatmap
-history_range: 24h        # 24h | 3d | 7d
+title: Ogrzewanie               # opcjonalnie
+rooms: [salon, sypialnia]       # opcjonalnie: pomieszczenia z kafelkiem, w tej kolejności (domyślnie wszystkie)
+chart_rooms: [salon]            # opcjonalnie: pomieszczenia na wykresie po otwarciu karty (domyślnie wszystkie)
 ```
 
-„Cały dom” pokazuje aktualną temperaturę i plan każdego pomieszczenia oraz jeden dzień (z
-ostatniego tygodnia, dziś albo jutro): zadane i grzanie wszystkich pomieszczeń na jednej osi czasu,
-jako linie albo mapę ciepła. „Pomieszczenia” pokazują jedno pomieszczenie w zakresie 24 h, 3 lub 7
-dni: temperaturę zmierzoną, faktyczną nastawę urządzenia, plan, grzanie, ręczne zmiany i statystyki.
-Historia pochodzi z recordera.
+Jeden dzień (z ostatniego tygodnia, dziś albo jutro; wybór pod wykresem) pomieszczeń zaznaczonych
+kafelkami, na jednej osi czasu: zadana jako gruba linia (przerywana tam, gdzie ustawiono ją
+ręcznie), temperatura zmierzona jako cienka linia, a grzanie jako tło w kolorze pomieszczenia
+(pomieszczenia grzejące naraz dzielą się jego wysokością). Do „teraz” zadana to nastawa
+urządzenia, dalej plan. Pod wykresem: liczby dnia dla każdego pomieszczenia (czas grzania,
+załączenia, średnia odległość od zadanej, ręczne zmiany) i zdarzenia dnia. Historia pochodzi z
+recordera.
 
 ## Rozwój
 Wymagania: [uv](https://docs.astral.sh/uv/), Node.js 24+, Docker.

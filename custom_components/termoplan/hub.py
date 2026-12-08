@@ -21,7 +21,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .actuator import Outcome
+from .actuator import Actuator, Outcome
 from .config import RoomConfig, TermoplanConfig
 from .const import (
     API_VERSION,
@@ -64,6 +64,8 @@ class TermoplanHub:
         self.runtime = runtime
         self.time_zone = ZoneInfo(hass.config.time_zone)
         self.rooms: dict[str, RoomEngine] = {}
+        # Per climate entity, kept across reloads (limits, holds, the last command).
+        self.actuators: dict[str, Actuator] = {}
         self._listeners: set[HubListener] = set()
         self._unsubscribe: list[Callable[[], None]] = []
         self._missing_issues: set[str] = set()
@@ -143,6 +145,12 @@ class TermoplanHub:
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_UNIT_MISMATCH)
+
+    def actuator(self, entity_id: str) -> Actuator:
+        """The actuator of a climate entity, created on first use."""
+        if entity_id not in self.actuators:
+            self.actuators[entity_id] = Actuator(self.hass, entity_id)
+        return self.actuators[entity_id]
 
     def can_edit(self, user: User) -> bool:
         """Return whether ``user`` may change schedules."""
@@ -277,8 +285,12 @@ class TermoplanHub:
 
     @callback
     def _async_core_config_updated(self, _event: HassEvent[Any]) -> None:
+        # The unit system decides whether commands may go out at all, so re-check it first.
+        self.async_check_static_issues()
         time_zone = ZoneInfo(self.hass.config.time_zone)
         if time_zone == self.time_zone:
+            for room in self.rooms.values():
+                room.async_reconcile(RefreshReason.CONFIG)
             return
         self.time_zone = time_zone
         for room in self.rooms.values():

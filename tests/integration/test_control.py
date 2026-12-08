@@ -145,8 +145,9 @@ async def test_a_transition_sets_the_valve(
     valves.set_profile(VALVE, profile)
 
     await _to_six(hass, freezer)
-    for _ in range(4):
-        await _advance(hass, freezer, timedelta(seconds=30))
+    # Small steps keep the fake devices' reports and the verification in time order.
+    for _ in range(18):
+        await _advance(hass, freezer, timedelta(seconds=10))
 
     assert valves.sent_to(VALVE) == [21.0] * calls
     assert valves.tenths(VALVE) == 210
@@ -346,6 +347,8 @@ async def test_a_device_that_does_not_take_the_setpoint(
     await _advance(hass, freezer, COMMAND_HOLD)
     await _advance(hass, freezer, COMMAND_SETTLE)
     assert valves.tenths(VALVE) == 210
+    # Confirmed once the value has held until the verification.
+    await _advance(hass, freezer, timedelta(seconds=30))
     assert issue_registry.async_get_issue(DOMAIN, FAILED_ISSUE) is None
 
 
@@ -448,24 +451,82 @@ async def test_switching_control_on_applies_the_plan(
     assert _data(hub, "command")[-1]["reason"] == "control"
 
 
-async def test_a_dropped_command_is_repeated_by_the_periodic_check(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+async def _run(hass: HomeAssistant, freezer: FrozenDateTimeFactory, total: timedelta) -> None:
+    """Let time pass in 10-second steps, so timers and fake reports fire in time order."""
+    step = timedelta(seconds=10)
+    for _ in range(int(total / step)):
+        await _advance(hass, freezer, step)
+
+
+async def test_a_device_that_falls_back_at_once_is_given_up(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, issue_registry: ir.IssueRegistry
 ) -> None:
     hub, valves = await _setup(hass, freezer)
     # Shows the new value at once, then reports the old one: the device dropped the command.
     valves.set_profile(VALVE, Profile(echo=True))
     await _to_six(hass, freezer)
-    await _advance(hass, freezer, timedelta(seconds=2))
-    assert valves.tenths(VALVE) == 180
+    await _run(hass, freezer, timedelta(minutes=8))
 
-    await _advance(hass, freezer, REFRESH_INTERVAL)
-    await _advance(hass, freezer, COMMAND_SETTLE)
-
-    assert valves.sent_to(VALVE) == [21.0, 21.0]
-    assert [d["reason"] for d in _data(hub, "command")] == ["transition", "periodic"]
-    await _advance(hass, freezer, timedelta(seconds=2))
+    # Showing the value briefly is not taking it: three attempts, then a repair, no override.
+    assert valves.sent_to(VALVE) == [21.0, 21.0, 21.0]
+    assert _data(hub, "command_failed")[-1]["reason"] == "failed"
+    assert issue_registry.async_get_issue(DOMAIN, FAILED_ISSUE) is not None
     assert hub.runtime.override("salon") is None
     assert _data(hub, "manual_change") == []
+
+
+async def test_a_device_changing_its_setpoint_later_is_left_alone(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    hub, valves = await _setup(hass, freezer)
+    # Takes the value, then returns to the old one a minute later (a program of its own).
+    valves.set_profile(VALVE, Profile(revert=timedelta(minutes=1)))
+    await _to_six(hass, freezer)
+    await _run(hass, freezer, timedelta(minutes=20))
+
+    # A change after the confirmation is not Termoplan's; it holds like a manual one.
+    assert valves.sent_to(VALVE) == [21.0]
+    assert _data(hub, "manual_change")[-1]["new"] == 180
+    assert hub.runtime.override("salon") is not None
+
+
+async def test_a_value_lost_again_and_again_is_sent_at_most_three_times(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, issue_registry: ir.IssueRegistry
+) -> None:
+    hub, valves = await _setup(hass, freezer)
+    await _to_six(hass, freezer)
+    await _run(hass, freezer, timedelta(seconds=30))
+    assert valves.sent_to(VALVE) == [21.0]
+
+    # The valve drops off the network and comes back with its old value, over and over.
+    for _ in range(5):
+        valves.go_away(VALVE)
+        valves.valves[VALVE].tenths = 180
+        valves.come_back(VALVE)
+        await _run(hass, freezer, timedelta(minutes=1))
+
+    assert valves.sent_to(VALVE) == [21.0, 21.0, 21.0]
+    assert _data(hub, "command_failed")[-1]["reason"] == "failed"
+    assert issue_registry.async_get_issue(DOMAIN, FAILED_ISSUE) is not None
+
+
+async def test_a_flapping_silent_valve_still_gives_up_after_three_attempts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    hub, valves = await _setup(hass, freezer)
+    valves.set_profile(VALVE, SILENT)
+    await _to_six(hass, freezer)
+    # Unavailable for a moment during every verification, back right after.
+    for _ in range(30):
+        await _run(hass, freezer, timedelta(seconds=20))
+        valves.go_away(VALVE)
+        await _run(hass, freezer, timedelta(seconds=10))
+        valves.come_back(VALVE)
+    await _run(hass, freezer, timedelta(minutes=10))
+
+    # 15 minutes: three attempts, a hold, one early return lifts it once, three more at most.
+    assert len(valves.calls) <= 6
+    assert hub.rooms["salon"].actuators[VALVE].stats.failed >= 1
 
 
 async def test_no_commands_without_celsius(
@@ -487,6 +548,7 @@ async def test_diagnostics_show_how_valves_react(
 
     await _to_six(hass, freezer)
     await _advance(hass, freezer, timedelta(seconds=10))
+    await _advance(hass, freezer, timedelta(seconds=20))
 
     assert hub.rooms["salon"].actuators[VALVE].as_dict() == {
         "target": 210,
@@ -587,24 +649,155 @@ async def test_a_reload_after_start_does_not_wait_again(
     assert valves.sent_to(VALVE) == [21.0]
 
 
-async def test_without_state_reports_the_verification_still_confirms(
+async def test_an_actuator_does_nothing_until_a_room_allows_it(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """An actuator on its own: nothing forwards state changes, so the timer must confirm."""
+    """On its own an actuator sends nothing; bound, the verification timer confirms."""
     freezer.move_to(START)
     valves = FakeValves(hass)
     valves.add(VALVE)
+    valve = Actuator(hass, VALVE)
+    valve.async_set_target(210, "test")
+    await _advance(hass, freezer, COMMAND_SETTLE)
+    assert valves.calls == []
+
     outcomes: list[Outcome] = []
-    valve = Actuator(
-        hass,
-        VALVE,
+    valve.bind(
         on_sent=lambda *_: None,
         on_outcome=lambda _entity, outcome, _failures: outcomes.append(outcome),
+        allowed=lambda: True,
     )
-
-    valve.async_set_target(210, "test")
+    valve.async_check("test")
     await _advance(hass, freezer, COMMAND_SETTLE)
     await _advance(hass, freezer, timedelta(seconds=30))
 
     assert outcomes == [Outcome.CONFIRMED]
     valve.async_stop()
+
+
+async def test_another_valve_returning_to_the_plan_keeps_the_override(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    hub, valves = await _setup(hass, freezer, climate=(VALVE, VALVE_2))
+    valves.turn(VALVE, 230)
+    # The other valve's own open-window function: down and back up to the plan.
+    valves.turn(VALVE_2, 50)
+    valves.turn(VALVE_2, 180)
+    await _run(hass, freezer, timedelta(minutes=1))
+
+    assert hub.runtime.override("salon") is not None
+    assert valves.calls == []
+
+    # Once every valve is back on the plan the override ends.
+    valves.turn(VALVE, 180)
+    await _run(hass, freezer, timedelta(minutes=1))
+    assert hub.runtime.override("salon") is None
+    assert _data(hub, "override_ended")[-1]["reason"] == "back_to_plan"
+
+
+async def test_turning_a_valve_back_to_the_sent_value_ends_the_override(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    hub, valves = await _setup(hass, freezer)
+    await _to_six(hass, freezer)
+    await _run(hass, freezer, timedelta(seconds=30))
+    valves.turn(VALVE, 230)
+    await _run(hass, freezer, timedelta(minutes=1))
+    assert hub.runtime.override("salon") is not None
+
+    # Within the window in which a report of the sent value would count as Termoplan's.
+    valves.turn(VALVE, 210)
+    await _run(hass, freezer, timedelta(seconds=10))
+
+    assert hub.runtime.override("salon") is None
+    assert valves.sent_to(VALVE) == [21.0]
+
+
+async def test_switching_to_fahrenheit_stops_commands_at_once(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, issue_registry: ir.IssueRegistry
+) -> None:
+    _hub, valves = await _setup(hass, freezer)
+    valves.set_profile(VALVE, SILENT)
+    await _to_six(hass, freezer)
+    assert len(valves.calls) == 1
+
+    await hass.config.async_update(unit_system="us_customary")
+    await _run(hass, freezer, timedelta(minutes=8))
+
+    assert len(valves.calls) == 1
+    assert issue_registry.async_get_issue(DOMAIN, "unit_mismatch") is not None
+
+
+async def test_device_reports_before_settling_do_not_start_an_override(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    hub, valves = await _setup(hass, freezer, arm=False)
+    # A valve settling after the restart: its restored value, then its real one.
+    valves.turn(VALVE, 190)
+    await _advance(hass, freezer, timedelta(seconds=5))
+    assert hub.runtime.override("salon") is None
+
+    await _advance(hass, freezer, STARTUP_GRACE)
+    await _advance(hass, freezer, COMMAND_SETTLE)
+    assert valves.sent_to(VALVE) == [18.0]
+
+
+async def test_a_person_before_settling_still_starts_an_override(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    hub, valves = await _setup(hass, freezer, arm=False)
+    valves.turn(VALVE, 230, user_id="user-1")
+    await _advance(hass, freezer, STARTUP_GRACE)
+    await _advance(hass, freezer, COMMAND_SETTLE)
+
+    assert hub.runtime.override("salon") is not None
+    assert valves.calls == []
+
+
+async def test_a_reload_keeps_the_hold_and_the_limits(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    _hub, valves = await _setup(hass, freezer)
+    valves.set_profile(VALVE, SILENT)
+    await _to_six(hass, freezer)
+    await _run(hass, freezer, timedelta(minutes=8))
+    assert len(valves.calls) == 3
+
+    await hass.config_entries.async_reload(entry_of(hass).entry_id)
+    await _run(hass, freezer, timedelta(minutes=10))
+
+    # Given up before the reload, still given up after it.
+    assert len(valves.calls) == 3
+
+
+async def test_resume_starts_the_repeat_count_afresh(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    hub, valves = await _setup(hass, freezer)
+    await _to_six(hass, freezer)
+    await _run(hass, freezer, timedelta(seconds=30))
+    for _ in range(3):
+        valves.turn(VALVE, 230)
+        await _run(hass, freezer, timedelta(seconds=10))
+        hub.async_resume("salon")
+        await _run(hass, freezer, timedelta(seconds=40))
+
+    # Every press of "Resume schedule" was honoured, beyond the limit on repeats.
+    assert valves.sent_to(VALVE) == [21.0, 21.0, 21.0, 21.0]
+    assert _data(hub, "command_failed") == []
+
+
+async def test_a_valve_reaching_the_plan_before_the_command_is_not_commanded(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    hub, valves = await _setup(hass, freezer)
+    freezer.move_to("2027-01-04T05:00:00+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    # Someone sets the planned value by hand while the command waits to settle.
+    valves.turn(VALVE, 210)
+    await _advance(hass, freezer, COMMAND_SETTLE)
+
+    assert valves.calls == []
+    assert hub.runtime.override("salon") is None

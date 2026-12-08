@@ -6,9 +6,12 @@ import { state } from "lit/decorators.js";
 import type { Info } from "../../data/api";
 import type { HomeAssistant } from "../../data/hass";
 import { stringsFor } from "../../i18n";
-import { OVERVIEW_TYPE, RANGES } from "./config";
+import { OVERVIEW_TYPE } from "./config";
+import { define } from "../../ui/define";
 
 type Raw = Record<string, unknown>;
+
+const OBSOLETE = new Set(["default_view", "history_range", "house_chart"]);
 
 export class OverviewCardEditor extends LitElement {
   @state() private config: Raw = {};
@@ -46,61 +49,23 @@ export class OverviewCardEditor extends LitElement {
     if (this.failed) {
       return html`<p>${strings.errors.not_loaded}</p>`;
     }
-    const o = strings.overview;
     const rooms = (this.info?.rooms ?? []).map((room) => ({ value: room.key, label: room.name }));
+    const pick = { select: { multiple: true, mode: "list", options: rooms } };
     const schema = [
       { name: "title", selector: { text: {} } },
-      { name: "rooms", selector: { select: { multiple: true, mode: "list", options: rooms } } },
-      {
-        type: "grid",
-        name: "",
-        schema: [
-          {
-            name: "default_view",
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: [
-                  { value: "house", label: o.tab_house },
-                  { value: "rooms", label: o.tab_rooms },
-                ],
-              },
-            },
-          },
-          {
-            name: "house_chart",
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: [
-                  { value: "lines", label: o.lines },
-                  { value: "heatmap", label: o.heatmap },
-                ],
-              },
-            },
-          },
-          {
-            name: "history_range",
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: RANGES.map((r) => ({ value: r, label: o.ranges[r] })),
-              },
-            },
-          },
-        ],
-      },
+      { name: "rooms", selector: pick },
+      { name: "chart_rooms", selector: pick },
     ];
+    // Options of earlier versions are dropped when the card is saved from this editor.
+    const data = Object.fromEntries(
+      Object.entries(this.config).filter(([key]) => !OBSOLETE.has(key)),
+    );
     return html`<ha-form
       .hass=${hass}
-      .data=${{ default_view: "house", house_chart: "lines", history_range: "24h", ...this.config }}
+      .data=${data}
       .schema=${schema}
-      .computeLabel=${(item: { name: string }) =>
-        item.name === "title"
-          ? strings.config.title
-          : item.name === "rooms"
-            ? strings.config.rooms
-            : strings.config[item.name as "default_view"]}
+      .computeLabel=${(item: { name: "title" | "rooms" | "chart_rooms" }) =>
+        strings.config[item.name]}
       @value-changed=${(event: CustomEvent<{ value: Raw }>) => {
         this.#changed(event.detail.value);
       }}
@@ -122,6 +87,4 @@ export class OverviewCardEditor extends LitElement {
   }
 }
 
-if (!customElements.get(`${OVERVIEW_TYPE}-editor`)) {
-  customElements.define(`${OVERVIEW_TYPE}-editor`, OverviewCardEditor);
-}
+define(`${OVERVIEW_TYPE}-editor`, OverviewCardEditor);

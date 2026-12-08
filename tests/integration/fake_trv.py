@@ -32,6 +32,8 @@ class Profile:
     silent: bool = False
     # The call never returns (a radio stack stuck waiting for the device).
     hang: bool = False
+    # Takes the value, then goes back to the old one after this long (its own program).
+    revert: timedelta | None = None
 
 
 ZHA = Profile()
@@ -150,10 +152,16 @@ class FakeValves:
             self._later(timedelta(seconds=2), entity_id, previous)
         if profile.delay is not None:
             self._later(profile.delay, entity_id, None)
+        if profile.revert is not None:
+            self._later(profile.revert, entity_id, previous, keep=True)
 
-    def _later(self, delay: timedelta, entity_id: str, tenths: int | None) -> None:
+    def _later(
+        self, delay: timedelta, entity_id: str, tenths: int | None, *, keep: bool = False
+    ) -> None:
         @callback
         def report(_now: Any) -> None:
+            if keep and tenths is not None:
+                self.valves[entity_id].tenths = tenths
             self._report(entity_id, Context(), tenths)
 
         async_call_later(self.hass, delay, report)

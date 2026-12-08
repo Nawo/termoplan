@@ -10,6 +10,7 @@ import type { Info } from "../../data/api";
 import type { HomeAssistant } from "../../data/hass";
 import { stringsFor } from "../../i18n";
 import { CARD_TYPE, SNAP_CHOICES, STEP_CHOICES } from "./config";
+import { define } from "../../ui/define";
 
 type Raw = Record<string, unknown>;
 
@@ -105,6 +106,4 @@ export class ScheduleCardEditor extends LitElement {
   }
 }
 
-if (!customElements.get(`${CARD_TYPE}-editor`)) {
-  customElements.define(`${CARD_TYPE}-editor`, ScheduleCardEditor);
-}
+define(`${CARD_TYPE}-editor`, ScheduleCardEditor);

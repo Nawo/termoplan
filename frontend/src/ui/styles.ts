@@ -25,11 +25,53 @@ export const tokens = css`
 
 /** Controls shared by the cards: buttons, chips, inputs, boxes. */
 export const controls = css`
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    background: var(--tp-surface-2);
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--tp-muted);
+    font-weight: 500;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .seg button[aria-selected="true"],
+  .seg button[aria-pressed="true"] {
+    background: var(--tp-surface);
+    color: var(--tp-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+  .seg.days button {
+    padding: 5px 9px;
+  }
+  @media (pointer: coarse) {
+    .seg button {
+      padding: 8px 12px;
+    }
+  }
   * {
     box-sizing: border-box;
   }
   [hidden] {
     display: none !important;
+  }
+  /* Read by screen readers, not shown. */
+  .vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   button,
   input {

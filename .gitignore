@@ -34,3 +34,7 @@ dev/.auth.json
 frontend/e2e/.auth/
 frontend/e2e/.out/
 frontend/.vitest/
+
+# Visual baselines come from the Playwright Docker image only (make visual-update).
+frontend/test/visual/__screenshots__/**/*-darwin.png
+frontend/test/visual/__screenshots__/**/*-win32.png

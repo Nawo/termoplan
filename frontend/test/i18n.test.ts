@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { en } from "../src/i18n/en";
-import { fill, fillParts, stringsFor } from "../src/i18n";
+import { fill, stringsFor } from "../src/i18n";
 import { pl } from "../src/i18n/pl";
 
 function shape(value: unknown): unknown {
@@ -39,13 +39,5 @@ describe("i18n", () => {
 
   it("fills placeholders and keeps unknown ones visible", () => {
     expect(fill("{a} and {b}", { a: 1 })).toBe("1 and {b}");
-    expect(fillParts("then {value} {when}", { value: 5, when: "now" })).toEqual([
-      "then ",
-      5,
-      " ",
-      "now",
-      "",
-    ]);
-    expect(fillParts("{x}", {})).toEqual(["", "{x}", ""]);
   });
 });

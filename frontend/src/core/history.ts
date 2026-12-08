@@ -100,6 +100,44 @@ export function clipIntervals(
     .filter(([a, b]) => a < b);
 }
 
+/** A stretch of time in which the same rows heat, in the order they were given. */
+export interface HeatingBand<T> {
+  readonly start: number;
+  readonly end: number;
+  readonly rows: readonly T[];
+}
+
+/**
+ * Splits time at every start and end of heating into stretches with the same heating rooms, so
+ * a chart can share its height among the rooms heating at once. Stretches without heating are
+ * left out; neighbours with the same rooms are merged.
+ */
+export function heatingBands<T extends { readonly heating: readonly Interval[] }>(
+  rows: readonly T[],
+): HeatingBand<T>[] {
+  const cuts = [...new Set(rows.flatMap((row) => row.heating.flat()))].sort((a, b) => a - b);
+  const bands: HeatingBand<T>[] = [];
+  let previous: number | null = null;
+  for (const cut of cuts) {
+    if (previous !== null) {
+      const from = previous;
+      const heating = rows.filter((row) => row.heating.some(([a, b]) => a <= from && cut <= b));
+      const last = bands.at(-1);
+      if (last?.end === from && sameRows(last.rows, heating)) {
+        bands[bands.length - 1] = { ...last, end: cut };
+      } else if (heating.length > 0) {
+        bands.push({ start: from, end: cut, rows: heating });
+      }
+    }
+    previous = cut;
+  }
+  return bands;
+}
+
+function sameRows<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((row, i) => row === b[i]);
+}
+
 /** Minutes of heating within [start, end). */
 export function heatingMinutes(intervals: readonly Interval[], start: number, end: number): number {
   return clipIntervals(intervals, start, end).reduce((sum, [a, b]) => sum + (b - a), 0) / 60_000;

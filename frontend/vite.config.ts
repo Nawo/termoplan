@@ -75,9 +75,9 @@ export default defineConfig(({ mode }) => ({
     ],
     coverage: {
       provider: "v8",
-      include: ["src/core/**/*.ts", "src/data/**/*.ts", "src/i18n/**/*.ts"],
+      include: ["src/**/*.ts"],
       exclude: ["src/**/*.test.ts"],
-      // Logic without a DOM is held to full branch coverage, like the Python model.
+      // Everything, components included, is held to full branch coverage, like the Python code.
       thresholds: { 100: true },
     },
   },

@@ -51,19 +51,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const views = [
-  { name: "house", config: { default_view: "house" } },
-  { name: "rooms", config: { default_view: "rooms" } },
-  { name: "heatmap", config: { default_view: "house", house_chart: "heatmap" } },
-] as const;
-
 for (const theme of ["light", "dark"] as const) {
   for (const width of [390, 820, 1366]) {
-    for (const view of views) {
-      if (view.name === "heatmap" && width !== 820) {
-        continue;
-      }
-      it(`${view.name} ${theme} ${String(width)} px`, async () => {
+    {
+      it(`day ${theme} ${String(width)} px`, async () => {
         applyTheme(theme);
         await page.viewport(width, 2000);
         const connection = new FakeConnection();
@@ -81,7 +72,7 @@ for (const theme of ["light", "dark"] as const) {
         };
         const element = document.createElement("termoplan-overview-card");
         element.style.cssText = `display:block;margin:8px;width:${String(width - 16)}px`;
-        element.setConfig({ type: "custom:termoplan-overview-card", ...view.config });
+        element.setConfig({ type: "custom:termoplan-overview-card" });
         document.body.append(element);
         card = element;
         const climate = (current: number, action: string) => ({
@@ -118,7 +109,7 @@ for (const theme of ["light", "dark"] as const) {
         await vi.waitFor(async () => {
           await expect
             .element(page.elementLocator(element))
-            .toMatchScreenshot(`overview-${view.name}-${theme}-${String(width)}`);
+            .toMatchScreenshot(`overview-day-${theme}-${String(width)}`);
         });
       });
     }

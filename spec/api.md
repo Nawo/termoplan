@@ -12,7 +12,7 @@ Returns the configuration and the caller's permissions.
 ```json
 {
   "api_version": 1,
-  "version": "0.1.0",
+  "version": "0.2.0b2",
   "observation_only": true,
   "edit_permission": "all_users",
   "can_edit": true,
@@ -104,7 +104,7 @@ All fields except `type` are optional; `limit` is 1–1000 (default 200). Result
 
 Reasons: `startup`, `transition`, `schedule_changed`, `time_zone`, `periodic`, `control` (control
 switched on), `resumed` (resume button), `override` (a manual change started or ended an
-override), `device` (the device came back or changed mode).
+override), `device` (the device came back or changed mode), `config` (the unit system changed).
 
 `would_command` is recorded when the plan changes while commands are not allowed (observation
 only, control off, Home Assistant still starting or not using °C). When they are allowed, each

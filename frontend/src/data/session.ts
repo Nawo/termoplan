@@ -22,7 +22,8 @@ export const SAVE_DELAY_MS = 800;
 export class EditSession {
   status: SessionStatus = "idle";
   conflicts: readonly Weekday[] = [];
-  errorCode: SaveCode | null = null;
+  /** Why the last save failed; meaningful while `status` is "error". */
+  errorCode: SaveCode = "connection";
 
   /** The version the working copy was derived from. */
   #base: ServerSchedule | null;
@@ -61,7 +62,6 @@ export class EditSession {
       if (!this.#saving) {
         this.status = "pending";
       }
-      this.errorCode = null;
       this.#schedule(SAVE_DELAY_MS);
     }
     this.#onChange();
@@ -78,7 +78,6 @@ export class EditSession {
   retry(): void {
     if (this.status === "error") {
       this.status = "pending";
-      this.errorCode = null;
       this.#schedule(0);
       this.#onChange();
     }

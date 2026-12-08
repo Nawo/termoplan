@@ -1,7 +1,8 @@
 /**
- * The whole-house chart: every room's setpoint over one day (lines or a heat map) and when each
- * room heated, on one time axis. Until "now" the setpoint is what the devices had; afterwards
- * the plan.
+ * The day chart of the overview: for every shown room its setpoint (thick; dashed where it was
+ * set by hand), its measured temperature (thin) and, as a background tinted in the room's
+ * colour, when it heated (rooms heating at once share the height). Until "now" the setpoint is
+ * what the devices had; afterwards the plan.
  */
 
 import {
@@ -15,14 +16,22 @@ import {
 } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { temperatureColor } from "../core/colors";
 import { formatMinute, formatTenths } from "../core/format";
 import { linearScale, type Scale } from "../core/geometry";
-import { type DisplaySegment, type Interval, timeTicks } from "../core/history";
+import {
+  type DisplaySegment,
+  heatingBands,
+  type Interval,
+  type Reading,
+  stepAt,
+  timeTicks,
+} from "../core/history";
 import { localDateOf, type Zone } from "../core/zoned";
-import { fill, type Strings } from "../i18n";
+import type { Strings } from "../i18n";
 import { dateLabel, tickLabel, tooltipLeft } from "./axis";
+import { watchWidth } from "./resize";
 import { tokens } from "./styles";
+import { define } from "./define";
 
 export interface HouseRow {
   readonly key: string;
@@ -30,13 +39,7 @@ export interface HouseRow {
   readonly color: string;
   readonly segments: readonly DisplaySegment[];
   readonly heating: readonly Interval[];
-  readonly heatedMinutes: number;
-}
-
-declare global {
-  interface HTMLElementEventMap {
-    "tp-room": CustomEvent<{ key: string }>;
-  }
+  readonly measured: readonly Reading[];
 }
 
 const NARROW = 520;
@@ -56,7 +59,8 @@ export class HouseChart extends LitElement {
   @property({ type: Number }) start = 0;
   @property({ type: Number }) end = 0;
   @property({ type: Number }) now = 0;
-  @property() mode: "lines" | "heatmap" = "lines";
+  /** Measurements are drawn up to here: the server's "now", or the end of a past day. */
+  @property({ type: Number }) dataEnd = 0;
   @property() locale = "en";
   @property({ type: Boolean }) hour12 = false;
 
@@ -103,26 +107,8 @@ export class HouseChart extends LitElement {
         font-size: 11px;
         font-weight: 600;
       }
-      .row {
-        cursor: pointer;
-        outline: none;
-      }
-      .row:hover .name,
-      .row:focus-visible .name {
-        text-decoration: underline;
-      }
-      .name {
-        fill: var(--tp-ink);
-        font-size: 12px;
-        font-weight: 500;
-      }
-      .val {
-        fill: var(--tp-ink);
-        stroke: var(--tp-surface);
-        stroke-width: 3px;
-        paint-order: stroke;
-        font-size: 11px;
-        font-weight: 500;
+      .glow {
+        opacity: 0.16;
         pointer-events: none;
       }
       .tip {
@@ -164,6 +150,11 @@ export class HouseChart extends LitElement {
         border-radius: 50%;
         display: inline-block;
       }
+      .tip .mv {
+        margin-left: 8px;
+        color: var(--tp-muted);
+        font-weight: 400;
+      }
       .hm {
         display: inline-block;
         width: 8px;
@@ -180,15 +171,13 @@ export class HouseChart extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#observer = new ResizeObserver((entries) => {
-      const width = Math.round(entries[0]?.contentRect.width ?? 0);
-      if (width > 0 && width !== this.width) {
-        requestAnimationFrame(() => {
-          this.width = width;
-        });
-      }
-    });
-    this.#observer.observe(this);
+    this.#observer = watchWidth(
+      this,
+      () => this.width,
+      (width) => {
+        this.width = width;
+      },
+    );
   }
 
   override disconnectedCallback(): void {
@@ -199,16 +188,16 @@ export class HouseChart extends LitElement {
   #layout(): Layout {
     const width = Math.max(280, this.width);
     const narrow = width < NARROW;
-    const labelWidth = narrow ? 100 : 156;
-    const right = this.mode === "lines" ? 14 : 6;
+    // Only the temperature labels sit left of the plot now; rooms are named in the legend.
+    const labelWidth = 34;
+    const right = 14;
     const x = linearScale(this.start, this.end, labelWidth, width - right);
     return { width, narrow, labelWidth, right, x };
   }
 
   protected override render(): TemplateResult {
     const layout = this.#layout();
-    const body = this.mode === "lines" ? this.#lines(layout) : this.#heatmap(layout);
-    return html`${body}${this.#tooltip(layout)}`;
+    return html`${this.#lines(layout)}${this.#tooltip(layout)}`;
   }
 
   #axis(
@@ -218,20 +207,14 @@ export class HouseChart extends LitElement {
     height: number,
     narrow: boolean,
   ): SVGTemplateResult[] {
-    const ticks = timeTicks(this.start, this.end, this.tz, narrow ? 6 : 3);
-    const [first, second] = ticks;
-    const spacing = first && second ? x(second.at) - x(first.at) : Number.POSITIVE_INFINITY;
+    const stepHours = narrow ? 6 : 3;
+    const ticks = timeTicks(this.start, this.end, this.tz, stepHours);
+    const spacing = x(this.start + stepHours * 3_600_000) - x(this.start);
     return ticks.map((tick, i) => {
       const anchor =
         i === 0 && tick.at <= this.start ? "start" : tick.at >= this.end ? "end" : "middle";
       return svg`<line class="grid" x1=${x(tick.at)} x2=${x(tick.at)} y1=${top} y2=${bottom}></line>
-        <text class="ax" x=${x(tick.at)} y=${height - 6} text-anchor=${anchor}>${tickLabel(
-          { ...tick, midnight: false },
-          this.strings,
-          this.locale,
-          this.hour12,
-          spacing < 72,
-        )}</text>`;
+        <text class="ax" x=${x(tick.at)} y=${height - 6} text-anchor=${anchor}>${tickLabel(tick.minute, this.locale, this.hour12, spacing < 72)}</text>`;
     });
   }
 
@@ -264,46 +247,19 @@ export class HouseChart extends LitElement {
       <text class="now-t" x=${nx + (right ? -5 : 5)} y=${top - 6} text-anchor=${right ? "end" : "start"}>${this.strings.overview.now}</text>`;
   }
 
-  #rowLabel(
-    row: HouseRow,
-    y: number,
-    labelWidth: number,
-    extra: SVGTemplateResult | typeof nothing,
-    textX = 0,
-  ): SVGTemplateResult {
-    return svg`<g class="row" data-key=${row.key} role="button" tabindex="0"
-        aria-label=${fill(this.strings.overview.open_room, { room: row.name })}
-        @click=${() => {
-          this.#open(row.key);
-        }}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            this.#open(row.key);
-          }
-        }}>
-      <rect x="0" y=${y - 13} width=${labelWidth - 8} height="18" fill="transparent"></rect>
-      <text class="name" x=${textX} y=${y}>${truncate(row.name, labelWidth - textX)}</text>
-      ${extra}
-    </g>`;
-  }
-
   #lines(layout: Layout): TemplateResult {
     const { width, narrow, labelWidth, right, x } = layout;
     const top = 18;
-    const chartBottom = narrow ? 190 : 230;
-    const values = this.rows.flatMap((r) =>
-      r.segments.flatMap((s) => (s.tenths === null ? [] : [s.tenths])),
-    );
+    const bottom = narrow ? 210 : 260;
+    const height = bottom + 22;
+    const values = this.rows.flatMap((r) => [
+      ...r.segments.flatMap((s) => (s.tenths === null ? [] : [s.tenths])),
+      ...r.measured.flatMap(([, v]) => (v === null ? [] : [v])),
+    ]);
     const low = values.length > 0 ? Math.floor(Math.min(...values) / 10) * 10 - 10 : 140;
     const high = values.length > 0 ? Math.ceil(Math.max(...values) / 10) * 10 + 10 : 240;
-    const y = linearScale(low, high, chartBottom, top);
+    const y = linearScale(low, high, bottom, top);
     const step = high - low > 80 ? 20 : 10;
-    const laneHeight = 10;
-    const laneGap = 7;
-    const lanesTop = chartBottom + 28;
-    const bottom = lanesTop + Math.max(1, this.rows.length) * (laneHeight + laneGap) - laneGap;
-    const height = bottom + 22;
     const valueTicks: number[] = [];
     for (let v = low; v <= high; v += step) {
       valueTicks.push(v);
@@ -319,108 +275,38 @@ export class HouseChart extends LitElement {
       @pointerdown=${this.#onPointerDown}
       @pointerleave=${this.#onLeave}
     >
+      ${heatingBands(this.rows).flatMap((band) => {
+        // Rooms heating at once share the height of the chart, one band each.
+        const share = (bottom - top) / band.rows.length;
+        return band.rows.map(
+          (row, i) => svg`<rect class="glow" x=${x(band.start)} y=${top + i * share}
+            width=${Math.max(1, x(band.end) - x(band.start))} height=${share}
+            style="fill:${row.color}"></rect>`,
+        );
+      })}
       ${this.#future(x, top, bottom, "fill:var(--tp-surface-2);opacity:.6")}
       ${valueTicks.map(
         (
           v,
         ) => svg`<line class="grid" x1=${labelWidth} x2=${width - right} y1=${y(v)} y2=${y(v)}></line>
-          <text class="ax" x=${labelWidth - 7} y=${y(v) + 4} text-anchor="end">${v / 10}°</text>`,
+          <text class="ax" x=${labelWidth - 6} y=${y(v) + 4} text-anchor="end">${v / 10}°</text>`,
       )}
       ${this.#axis(x, top, bottom, height, narrow)}
-      <text class="ax b" x="0" y=${top + 4}>${this.strings.overview.setpoint_axis}</text>
-      <text class="ax b" x="0" y=${lanesTop - 9}>${this.strings.overview.heating_axis}</text>
       ${this.rows.map((row, n) => {
         const offset = (n - (count - 1) / 2) * 1.4;
-        return svg`<path d=${linePath(row.segments, x, (v) => y(v) + offset)} fill="none"
-            style="stroke:${row.color}" stroke-width="2.2" stroke-linejoin="round"></path>
-          ${row.segments
-            .filter((s) => s.manual && s.tenths !== null)
-            .map(
-              (
-                s,
-              ) => svg`<line x1=${x(s.start)} x2=${x(s.end)} y1=${y(s.tenths ?? 0) + offset} y2=${y(s.tenths ?? 0) + offset}
-                style="stroke:var(--tp-surface)" stroke-width="1.4" stroke-dasharray="3 3"></line>`,
-            )}`;
-      })}
-      ${this.rows.map((row, n) => {
-        const laneY = lanesTop + n * (laneHeight + laneGap);
-        const hours = svg`<text class="ax" x=${labelWidth - 10} y=${laneY + 9} text-anchor="end">${fill(
-          this.strings.overview.hours,
-          { hours: formatHours(row.heatedMinutes, this.locale) },
-        )}</text>`;
-        return svg`${this.#rowLabel(row, laneY + 9, narrow ? labelWidth : labelWidth - 48, narrow ? nothing : hours)}
-          <rect x=${x(this.start)} y=${laneY} width=${x(this.end) - x(this.start)} height=${laneHeight} rx="2"
-            style="fill:var(--tp-surface-2)"></rect>
-          ${row.heating.map(
-            ([
-              a,
-              b,
-            ]) => svg`<rect x=${x(a)} y=${laneY} width=${Math.max(1, x(b) - x(a))} height=${laneHeight}
-              style="fill:${row.color}"></rect>`,
+        return svg`<path class="measured" d=${measuredPath(row.measured, Math.min(this.end, this.dataEnd), x, y)}
+            fill="none" style="stroke:${row.color}" stroke-width="1.2" stroke-linejoin="round"></path>
+          <path class="setpoint" d=${linePath(row.segments, x, (v) => y(v) + offset)} fill="none"
+            style="stroke:${row.color}" stroke-width="3" stroke-linejoin="round"></path>
+          ${row.segments.flatMap((s) =>
+            s.manual && s.tenths !== null
+              ? [
+                  svg`<line x1=${x(s.start)} x2=${x(s.end)} y1=${y(s.tenths) + offset} y2=${y(s.tenths) + offset}
+                style="stroke:var(--tp-surface)" stroke-width="1.6" stroke-dasharray="4 4"></line>`,
+                ]
+              : [],
           )}`;
       })}
-      ${this.#nowLine(x, top, bottom, width)} ${this.#cross(x, top, bottom)}
-    </svg>`;
-  }
-
-  #heatmap(layout: Layout): TemplateResult {
-    const { width, narrow, labelWidth, x } = layout;
-    const top = 18;
-    const rowHeight = narrow ? 36 : 40;
-    const barHeight = rowHeight - 12;
-    const gap = 6;
-    const bottom = top + this.rows.length * (rowHeight + gap) - gap;
-    const height = bottom + 22;
-    return html`<svg
-      viewBox="0 0 ${width} ${height}"
-      width=${width}
-      height=${height}
-      role="img"
-      aria-label=${this.strings.overview.chart_label}
-      @pointermove=${this.#onPointer}
-      @pointerdown=${this.#onPointerDown}
-      @pointerleave=${this.#onLeave}
-    >
-      ${this.#axis(x, top, bottom, height, narrow)}
-      ${this.rows.map((row, n) => {
-        const y0 = top + n * (rowHeight + gap);
-        const heated = narrow
-          ? nothing
-          : svg`<text class="ax" x="15" y=${y0 + 29}>${fill(this.strings.overview.heated, {
-              hours: formatHours(row.heatedMinutes, this.locale),
-            })}</text>`;
-        return svg`<circle cx="5" cy=${y0 + 10} r="4.5" style="fill:${row.color}"></circle>
-          ${this.#rowLabel(row, y0 + 14, labelWidth, heated, 15)}
-          ${row.segments.map((s) => {
-            const w = x(s.end) - x(s.start);
-            if (s.tenths === null) {
-              return nothing;
-            }
-            const outline = s.manual
-              ? ";stroke:var(--tp-ink);stroke-width:1.5;stroke-dasharray:3 2"
-              : "";
-            return svg`<rect x=${x(s.start)} y=${y0} width=${Math.max(0.5, w - 1)} height=${barHeight} rx="3"
-                style="fill:${temperatureColor(s.tenths)}${outline}"></rect>
-              ${
-                w > 38
-                  ? svg`<text class="val" x=${x(s.start) + w / 2} y=${y0 + barHeight / 2 + 4} text-anchor="middle">${formatTenths(
-                      s.tenths,
-                      this.locale,
-                    ).slice(0, -1)}</text>`
-                  : nothing
-              }`;
-          })}
-          <rect x=${x(this.start)} y=${y0 + barHeight + 3} width=${x(this.end) - x(this.start)} height="5" rx="1"
-            style="fill:var(--tp-surface-2)"></rect>
-          ${row.heating.map(
-            ([
-              a,
-              b,
-            ]) => svg`<rect x=${x(a)} y=${y0 + barHeight + 3} width=${Math.max(1, x(b) - x(a))} height="5"
-              style="fill:var(--tp-heat)"></rect>`,
-          )}`;
-      })}
-      ${this.#future(x, top, bottom, "fill:var(--tp-surface);opacity:.35")}
       ${this.#nowLine(x, top, bottom, width)} ${this.#cross(x, top, bottom)}
     </svg>`;
   }
@@ -445,13 +331,15 @@ export class HouseChart extends LitElement {
     const header = `${dateLabel(date, this.strings)}, ${formatMinute(minute, this.locale, this.hour12)}${
       planned ? ` · ${this.strings.overview.tip_plan}` : ""
     }`;
-    const scale = this.getBoundingClientRect().width / layout.width || 1;
+    const scale = this.getBoundingClientRect().width / layout.width;
     const left = tooltipLeft(layout.x(at) * scale, 190, this.getBoundingClientRect().width);
-    return html`<div class="tip" style="left:${left}px" role="status">
+    // Not a live region: it follows the pointer, and the tiles and the table carry the values.
+    return html`<div class="tip" style="left:${left}px" aria-hidden="true">
       <div class="t">${header}</div>
       ${this.rows.map((row) => {
         const segment = row.segments.find((s) => s.start <= at && at < s.end);
         const heating = row.heating.some(([a, b]) => a <= at && at < b);
+        const measured = at < this.dataEnd ? stepAt(row.measured, at) : null;
         return html`<div class="r">
           <span class="n"><i class="dot" style="background:${row.color}"></i>${row.name}</span>
           <span class="v"
@@ -459,6 +347,12 @@ export class HouseChart extends LitElement {
               segment === undefined || segment.tenths === null
                 ? "—"
                 : formatTenths(segment.tenths, this.locale)
+            }${
+              measured === null
+                ? nothing
+                : html` <span class="mv" title=${this.strings.overview.tip_measured}
+                    >${formatTenths(measured, this.locale)}</span
+                  >`
             }${
               planned
                 ? nothing
@@ -500,10 +394,27 @@ export class HouseChart extends LitElement {
       this.pointer = null;
     }
   };
+}
 
-  #open(key: string): void {
-    this.dispatchEvent(new CustomEvent("tp-room", { detail: { key } }));
+/** Measured temperature: straight lines between readings, held until the next one or `until`. */
+function measuredPath(readings: readonly Reading[], until: number, x: Scale, y: Scale): string {
+  let path = "";
+  let last: number | null = null;
+  for (const [at, value] of readings) {
+    if (value === null) {
+      if (last !== null) {
+        path += `H${round(x(at))}`;
+      }
+      last = null;
+      continue;
+    }
+    path += `${last === null ? "M" : "L"}${round(x(at))},${round(y(value))}`;
+    last = at;
   }
+  if (last !== null && until > last) {
+    path += `H${round(x(until))}`;
+  }
+  return path;
 }
 
 /** A step path that breaks where the value is unknown. */
@@ -531,19 +442,7 @@ function round(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
-function formatHours(minutes: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(minutes / 60);
-}
-
-/** Room names are shortened to fit the label column (about 7 px per character at 12 px). */
-function truncate(name: string, width: number): string {
-  const max = Math.max(4, Math.floor((width - 10) / 7));
-  return name.length > max ? `${name.slice(0, max - 1)}…` : name;
-}
-
-if (!customElements.get("termoplan-house-chart")) {
-  customElements.define("termoplan-house-chart", HouseChart);
-}
+define("termoplan-house-chart", HouseChart);
 
 declare global {
   interface HTMLElementTagNameMap {

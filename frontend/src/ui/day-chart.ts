@@ -28,7 +28,9 @@ import {
 } from "../core/geometry";
 import { type Day, MINUTES_PER_DAY } from "../core/schedule";
 import { fill, type Strings } from "../i18n";
+import { watchWidth } from "./resize";
 import { tokens } from "./styles";
+import { define } from "./define";
 
 export interface MoveDetail {
   readonly index: number;
@@ -141,17 +143,13 @@ export class DayChart extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    // Applying the width in the next frame keeps the resize from re-triggering the observer
-    // within the same frame ("ResizeObserver loop" errors, which Home Assistant logs).
-    this.#observer = new ResizeObserver((entries) => {
-      const width = Math.round(entries[0]?.contentRect.width ?? 0);
-      if (width > 0 && width !== this.width) {
-        requestAnimationFrame(() => {
-          this.width = width;
-        });
-      }
-    });
-    this.#observer.observe(this);
+    this.#observer = watchWidth(
+      this,
+      () => this.width,
+      (width) => {
+        this.width = width;
+      },
+    );
   }
 
   override disconnectedCallback(): void {
@@ -299,8 +297,8 @@ export class DayChart extends LitElement {
   }
 
   #pointIndex(event: Event): number | null {
-    const target = event.target;
-    const group = target instanceof Element ? target.closest<SVGGElement>(".pt") : null;
+    // Events of this chart come from its own SVG elements.
+    const group = (event.target as Element).closest<SVGGElement>(".pt");
     return group === null ? null : Number(group.dataset["index"]);
   }
 
@@ -395,9 +393,7 @@ function anchorFor(minute: number): "start" | "middle" | "end" {
   return minute >= MINUTES_PER_DAY ? "end" : "middle";
 }
 
-if (!customElements.get("termoplan-day-chart")) {
-  customElements.define("termoplan-day-chart", DayChart);
-}
+define("termoplan-day-chart", DayChart);
 
 declare global {
   interface HTMLElementTagNameMap {

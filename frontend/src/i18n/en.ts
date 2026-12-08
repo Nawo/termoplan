@@ -1,4 +1,9 @@
 /** English texts: the source of every user-visible string. Placeholders look like `{name}`. */
+
+/** Seven texts, Monday first: indexing with a `Weekday` is always defined. */
+type Week7 = readonly [string, string, string, string, string, string, string];
+export const week = (...days: Week7): Week7 => days;
+
 export const en = {
   cards: {
     schedule_name: "Termoplan: heating schedule",
@@ -8,9 +13,9 @@ export const en = {
       "All rooms on one time axis, and each room's plan against what really happened.",
   },
   days: {
-    short: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
-    long: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-    on: [
+    short: week("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
+    long: week("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+    on: week(
       "on Monday",
       "on Tuesday",
       "on Wednesday",
@@ -18,8 +23,8 @@ export const en = {
       "on Friday",
       "on Saturday",
       "on Sunday",
-    ],
-    copy_from: [
+    ),
+    copy_from: week(
       "Copy Monday's plan to:",
       "Copy Tuesday's plan to:",
       "Copy Wednesday's plan to:",
@@ -27,22 +32,19 @@ export const en = {
       "Copy Friday's plan to:",
       "Copy Saturday's plan to:",
       "Copy Sunday's plan to:",
-    ],
+    ),
   },
   status: {
-    heating: "heating",
-    idle: "idle",
-    target_now: "target now",
-    then: "then {value} {when}",
     today_at: "at {time}",
     tomorrow_at: "tomorrow at {time}",
     weekday_at: "{day} at {time}",
-    unavailable: "unavailable",
   },
   editor: {
     rooms_label: "Room",
     today: "{day} (today)",
-    day_hint: "change the day in the Week section",
+    help: "Help",
+    copy_open: "Copy to other days…",
+    cancel: "Cancel",
     hint_fine:
       "Drag a point to change its time and temperature. Double-click the chart to add a point. Move the selected point with the arrow keys (Shift for an hour) and remove it with Delete. Type an exact minute in the list.",
     hint_touch:
@@ -59,7 +61,7 @@ export const en = {
     raise: "Raise by {step}",
     remove: "Remove point",
     week_title: "Week",
-    week_hint: "click a day to edit it",
+    week_hint: "Click a day in the Week section to edit it.",
     week_label: "Week plan",
     edit_day: "Edit {day}",
     workdays: "workdays",
@@ -76,7 +78,6 @@ export const en = {
     },
     removed: "Point removed",
     copied: "Copied to: {days}",
-    select_days: "Select the days to copy to",
     save: {
       pending: "Unsaved changes",
       saving: "Saving…",
@@ -97,63 +98,42 @@ export const en = {
     no_plan: "{room} has no plan yet.",
     create_plan: "Create a plan",
     read_only: "Only administrators can change plans.",
-    observation: "Observation mode: Termoplan does not send plans to devices yet.",
+    observation: "Observation mode: Termoplan does not change device settings.",
   },
   overview: {
     title: "Heating",
-    tabs_label: "View",
-    tab_house: "Whole house",
-    tab_rooms: "Rooms",
     day_label: "Day",
     today: "today",
     tomorrow: "tomorrow",
-    chart_kind: "Chart type",
-    lines: "Lines",
-    heatmap: "Heat map",
-    chart_label: "Plans of all rooms",
-    setpoint_axis: "Setpoint",
-    heating_axis: "Heating",
+    help: "Help",
+    chart_label: "Setpoints, temperatures and heating of the shown rooms",
     now: "now",
-    hours: "{hours} h",
-    heated: "heated {hours} h",
-    note_past: "{day} {date}: setpoint and heating from history.",
-    note_today: "Today: setpoint and heating from history until “now”, then the plan.",
-    note_tomorrow: "Tomorrow ({day} {date}): the plan only; heating appears during the day.",
-    legend_heating: "heating",
-    legend_manual: "setpoint off the plan",
+    note_past: "{day} {date}: everything from history.",
+    note_today: "Today: history until “now”, then the plan.",
+    note_tomorrow: "Tomorrow ({day} {date}): the plan only.",
+    legend_manual: "set by hand",
+    legend_glow: "room-coloured background: heating",
     hint_fine:
-      "Point at the chart to see every room's setpoint and heating at that minute. Click a tile or a room name to open its history.",
+      "Click a tile to show or hide its room on the chart. Point at the chart to see the values at that minute.",
     hint_touch:
-      "Touch the chart to see every room's setpoint and heating at that moment. Tap a tile or a room name to open its history.",
-    open_room: "{room}: history",
+      "Tap a tile to show or hide its room on the chart. Touch the chart to see the values at that moment.",
     target: "target {value}",
     then: "{value} {when}",
     tip_plan: "plan",
     tip_manual: "manually",
     heating_on: "heating",
     heating_off: "not heating",
-    rooms_label: "Room",
-    rooms_hint: "the plan against what the thermostat actually did",
-    range_label: "Range",
-    ranges: { "24h": "24 h", "3d": "3 days", "7d": "7 days" },
-    stat_heating: "Heating time",
-    stat_starts: "Heating starts",
-    stat_deviation: "Average from setpoint",
-    stat_overrides: "Departures from plan",
+    stat_room: "Room",
+    stat_heating: "Heating",
+    stat_starts: "Starts",
+    stat_deviation: "From setpoint",
+    stat_overrides: "By hand",
     duration: "{hours} h {minutes} min",
     legend_measured: "measured",
-    legend_setpoint: "setpoint (actual)",
-    legend_plan: "plan",
-    room_chart_label: "Temperature and heating of {room}",
-    heating_short: "heat.",
+    legend_setpoint: "setpoint",
     tip_measured: "measured",
-    tip_setpoint: "setpoint",
-    tip_heating: "heating",
-    tip_outdoor: "outside",
-    yes: "yes",
-    no: "no",
-    events_title: "Events in this range",
-    no_events: "None. The thermostat kept to the plan.",
+    events_title: "Events",
+    no_events: "No events on this day.",
     event_manual: "Setpoint of {entity} changed from {old} to {new}",
     event_override_ended: "Back to the plan: {reason}",
     override_reasons: {
@@ -169,10 +149,13 @@ export const en = {
     event_schedule: "Plan edited",
     event_control_on: "Control switched on",
     event_control_off: "Control switched off",
-    marker_manual: "manually {value}",
     loading: "Loading history…",
     recorder_unavailable: "History needs the recorder integration.",
     history_failed: "Could not load the history.",
+    toggle_room: "{room} on the chart",
+    stats_title: "The day in numbers",
+    show_more: "Show all ({count})",
+    show_less: "Show fewer",
   },
   errors: {
     not_loaded:
@@ -182,7 +165,8 @@ export const en = {
     api_mismatch: "Termoplan was updated. Restart Home Assistant to finish the update.",
     version_mismatch:
       "Termoplan {integration} is running, but this page has the cards of {cards}. Reload the page; if this stays, restart Home Assistant.",
-    no_rooms: "No rooms are configured. Add them to the termoplan: section of configuration.yaml.",
+    no_rooms:
+      "No rooms are configured. Add them under Settings → Devices & services → Termoplan → Configure.",
     unknown_room: "The room {room} is not configured in Termoplan.",
   },
   config: {
@@ -191,9 +175,7 @@ export const en = {
     default_room: "Room shown first",
     snap_minutes: "Drag step (minutes)",
     temp_step: "Temperature step (°C)",
-    default_view: "View shown first",
-    house_chart: "Whole-house chart",
-    history_range: "History range",
+    chart_rooms: "Rooms on the chart at first (all if none are selected)",
   },
 };
 

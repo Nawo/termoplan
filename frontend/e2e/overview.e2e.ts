@@ -43,20 +43,21 @@ test("a plan change updates the tile and reloads the history at once", async ({ 
   await expect.poll(() => requests.length).toBeGreaterThan(before);
 });
 
-test("a room's history shows measurements and statistics from the recorder", async ({ page }) => {
+test("the day shows measurements and statistics from the recorder", async ({ page }) => {
   await waitForMeasurement(ha, "salon");
   await openOverview(page);
   const card = page.locator("termoplan-overview-card");
-  await card.locator(".tile", { hasText: "Salon" }).click();
-
-  const chart = card.locator("termoplan-room-chart");
-  await expect(chart).toBeVisible();
-  await expect(card.locator(".stat")).toHaveCount(4);
-  // The measured line (room colour) exists and is not empty.
-  const measured = chart.locator("svg path").nth(2);
+  const chart = card.locator("termoplan-house-chart");
+  await expect(card.locator(".stats tbody tr")).toHaveCount(3);
+  // The measured line of the living room exists and is not empty.
+  const measured = chart.locator("svg path.measured").first();
   await expect
     .poll(async () => (await measured.getAttribute("d"))?.length ?? 0)
     .toBeGreaterThan(10);
-  await card.getByRole("button", { name: "7 dni" }).click();
-  await expect(card.getByRole("button", { name: "7 dni" })).toHaveAttribute("aria-pressed", "true");
+
+  // A tile hides its room from the chart and the numbers.
+  const tile = card.locator(".tile", { hasText: "Łazienka" });
+  await tile.click();
+  await expect(tile).toHaveAttribute("aria-pressed", "false");
+  await expect(card.locator(".stats tbody tr")).toHaveCount(2);
 });

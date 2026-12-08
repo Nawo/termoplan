@@ -15,7 +15,7 @@ and of when heating actually ran.
 - A schedule editor card: drag points on a graph or type exact times.
 - An overview card: all rooms on one time axis, setpoints next to the real heating activity.
 
-![The overview card: every room's setpoints and heating over one day](docs/images/overview-house.png)
+![The overview card: one day of the chosen rooms, with the day's numbers and events](docs/images/overview-house.png)
 
 <sub>Screenshots show the Polish interface; the cards follow Home Assistant's language.</sub>
 
@@ -60,11 +60,11 @@ for a few days before switching on the next.
   returns. A check every 5 minutes repeats commands a device dropped.
 
 ## Schedule card
-![The schedule card: one day on a graph, the list of points, the week and copying](docs/images/schedule-card.png)
+![The schedule card: one day on a graph, its points and the week; copying opens in a dialog](docs/images/schedule-card.png)
 
 On a phone the editor and the overview stack into one column:
 
-<img alt="Both cards on a phone" src="docs/images/phone.jpg" width="480">
+<img alt="Both cards on a phone" src="docs/images/phone.png" width="560">
 
 Add the card from the dashboard editor ("Termoplan: heating schedule") or in YAML:
 
@@ -78,29 +78,27 @@ temp_step: 0.5                  # temperature step: 0.1, 0.5 or 1
 ```
 
 Drag points on the chart (5-minute and half-degree steps by default), double-click to add one,
-use the arrow keys and Delete on a selected point, or type exact times in the list; on a phone the
-list with − and + is the easiest. Changes save automatically. If someone changes the same day
+use the arrow keys and Delete on a selected point, or type exact times in the list of points; on a
+phone that list with − and + is the easiest. Click a day in the week to edit it. **Copy to other days…** copies the day you see. The
+**?** button explains the controls. Changes save automatically. If someone changes the same day
 elsewhere at the same time, the card asks which version to keep. Updating the cards needs only a
 browser reload.
 
 ## Overview card
-![The heat map: planned and actual setpoints per room, heating underneath](docs/images/overview-heatmap.png)
-
-![A room's history: measured temperature, actual and planned setpoint, heating and statistics](docs/images/overview-room.png)
-
 ```yaml
 type: custom:termoplan-overview-card
-title: Heating            # optional
-rooms: [living_room, bedroom]   # optional
-default_view: house       # house | rooms
-house_chart: lines        # lines | heatmap
-history_range: 24h        # 24h | 3d | 7d
+title: Heating                  # optional
+rooms: [living_room, bedroom]   # optional: rooms with a tile, in this order (default: all)
+chart_rooms: [living_room]      # optional: rooms on the chart when the card opens (default: all)
 ```
 
-"Whole house" shows each room's current temperature and plan, and one day (last week, today or
-tomorrow) of every room's setpoint and heating on one time axis, as lines or a heat map. "Rooms"
-shows one room over 24 hours, 3 or 7 days: measured temperature, the setpoint the device had,
-the plan, heating, manual changes and statistics. History comes from the recorder.
+One day (the last week, today or tomorrow; chosen under the chart) of the rooms selected with the
+tiles, on one time axis: the setpoint as a thick line (dashed where it was set by hand), the
+measured temperature as a thin line, and heating as a background in the room's colour (rooms
+heating at once share its height). Until "now" the setpoint is what the device had, afterwards the
+plan. Under the chart: each room's numbers for the day (heating time, heating starts, average
+distance from the setpoint, manual changes) and the day's events. History comes from the
+recorder.
 
 ## Development
 Requirements: [uv](https://docs.astral.sh/uv/), Node.js 24+, Docker.

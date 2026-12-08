@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  heatingBands,
   clipIntervals,
   dayBounds,
   heatingMinutes,
@@ -69,6 +70,86 @@ describe("houseSegments", () => {
       { start: 0, end: 6 * H, tenths: 180, manual: false, planned: true },
       { start: 6 * H, end: 24 * H, tenths: 210, manual: false, planned: true },
     ]);
+  });
+});
+
+describe("heatingBands", () => {
+  it("is empty without heating", () => {
+    expect(heatingBands([])).toEqual([]);
+    expect(heatingBands([{ key: "a", heating: [] }])).toEqual([]);
+  });
+
+  it("keeps rooms apart when the same rooms heat again after a pause", () => {
+    const keys = heatingBands([
+      {
+        key: "a",
+        heating: [
+          [0, 5],
+          [8, 9],
+        ],
+      },
+    ]).map((b) => [b.start, b.end]);
+    expect(keys).toEqual([
+      [0, 5],
+      [8, 9],
+    ]);
+  });
+
+  it("shares stretches between the rooms heating at once, in row order", () => {
+    const bands = heatingBands([
+      { key: "a", heating: [[10, 40]] },
+      {
+        key: "b",
+        heating: [
+          [20, 30],
+          [50, 60],
+        ],
+      },
+    ]).map((b) => ({ start: b.start, end: b.end, keys: b.rows.map((r) => r.key) }));
+
+    expect(bands).toEqual([
+      { start: 10, end: 20, keys: ["a"] },
+      { start: 20, end: 30, keys: ["a", "b"] },
+      { start: 30, end: 40, keys: ["a"] },
+      { start: 50, end: 60, keys: ["b"] },
+    ]);
+  });
+
+  it("merges touching intervals of the same rooms", () => {
+    const bands = heatingBands([
+      {
+        key: "a",
+        heating: [
+          [0, 10],
+          [10, 20],
+        ],
+      },
+      { key: "b", heating: [[5, 8]] },
+    ]).map((b) => ({ start: b.start, end: b.end, keys: b.rows.map((r) => r.key) }));
+
+    expect(bands).toEqual([
+      { start: 0, end: 5, keys: ["a"] },
+      { start: 5, end: 8, keys: ["a", "b"] },
+      { start: 8, end: 20, keys: ["a"] },
+    ]);
+  });
+
+  it("covers exactly the union of heating, never overlapping", () => {
+    const interval = fc
+      .tuple(fc.integer({ min: 0, max: 100 }), fc.integer({ min: 1, max: 20 }))
+      .map(([a, d]): readonly [number, number] => [a, a + d]);
+    fc.assert(
+      fc.property(fc.array(fc.array(interval, { maxLength: 4 }), { maxLength: 4 }), (lists) => {
+        const rows = lists.map((heating, i) => ({ key: String(i), heating }));
+        const bands = heatingBands(rows);
+        for (let t = 0; t < 130; t += 1) {
+          const heating = rows.filter((r) => r.heating.some(([a, b]) => a <= t && t < b));
+          const here = bands.filter((b) => b.start <= t && t < b.end);
+          expect(here.length).toBeLessThanOrEqual(1);
+          expect(here[0]?.rows ?? []).toEqual(heating);
+        }
+      }),
+    );
   });
 });
 

@@ -35,28 +35,28 @@ import {
 import { displayRange, type ValueRange } from "../../core/geometry";
 import { type Day, MAX_TENTHS, MIN_TENTHS, type Week, type Weekday } from "../../core/schedule";
 import { toTenths } from "../../core/temps";
-import { zone, type Zone } from "../../core/zoned";
+import { zone } from "../../core/zoned";
 import type { Info, RoomData, RoomInfo } from "../../data/api";
 import { type HomeAssistant, uses12HourClock } from "../../data/hass";
 import { EditSession } from "../../data/session";
 import { storeFor, type TermoplanStore } from "../../data/store";
-import { fill, fillParts, type Strings, stringsFor } from "../../i18n";
+import { fill, type Strings, stringsFor } from "../../i18n";
 import "../../ui/day-chart";
 import type { DayChart, MoveDetail, NudgeDetail } from "../../ui/day-chart";
+import { closeOnBackdrop, helpButton, helpPanel, openDialog, popupStyles } from "../../ui/popups";
 import { controls, roomControls, tokens } from "../../ui/styles";
 import "../../ui/week-strip";
 import { API_VERSION } from "../../version";
 import {
   currentSetpoint,
-  isHeating,
   measuredTenths,
   type Now,
   nowIn,
   visibleRooms,
-  whenLabel,
   versionNotice,
 } from "../shared";
 import { CARD_TYPE, parseConfig, type ScheduleCardConfig } from "./config";
+import { define } from "../../ui/define";
 
 const WEEKDAYS: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 const CLOCK_MS = 30_000;
@@ -68,6 +68,7 @@ export class ScheduleCard extends LitElement {
   @state() private day: Weekday | null = null;
   @state() private selected: number | null = null;
   @state() private copyTargets: ReadonlySet<Weekday> = new Set();
+  @state() private helpOpen = false;
   /** The day being dragged and the value range frozen at drag start. */
   @state() private drag: { day: Day; range: ValueRange } | null = null;
   @state() private now = Date.now();
@@ -173,8 +174,8 @@ export class ScheduleCard extends LitElement {
     }
     const strings = stringsFor(hass.locale.language);
     const store = this.#store;
-    const state = store?.state ?? { status: "loading" as const };
-    if (store === undefined || state.status === "loading") {
+    const state = store?.state;
+    if (store === undefined || state === undefined || state.status === "loading") {
       return this.#frame(config, html`<div class="loading" aria-busy="true"></div>`);
     }
     if (state.status === "error") {
@@ -184,20 +185,22 @@ export class ScheduleCard extends LitElement {
       );
     }
     const rooms = visibleRooms(state.info, config.rooms);
-    if (rooms.length === 0) {
+    const first = rooms[0];
+    if (first === undefined) {
       return this.#frame(config, html`<div class="notice warn">${strings.errors.no_rooms}</div>`);
     }
-    const roomKey =
-      this.room ??
-      (rooms.some((r) => r.key === config.default_room) ? config.default_room : undefined) ??
-      rooms[0]?.key;
-    const room = rooms.find((r) => r.key === roomKey) ?? rooms[0];
-    const data = room === undefined ? undefined : state.rooms.get(room.key);
-    if (room === undefined || data === undefined) {
+    // The room chosen in the card, else the configured one, else the first.
+    const room =
+      rooms.find((r) => r.key === this.room) ??
+      rooms.find((r) => r.key === config.default_room) ??
+      first;
+    const data = state.rooms.get(room.key);
+    if (data === undefined) {
+      // The integration listed the room but sent no state for it: a protocol mismatch.
       return this.#frame(
         config,
         html`<div class="notice warn">
-          ${fill(strings.errors.unknown_room, { room: roomKey ?? "" })}
+          ${fill(strings.errors.unknown_room, { room: room.key })}
         </div>`,
       );
     }
@@ -211,7 +214,6 @@ export class ScheduleCard extends LitElement {
         rooms,
         room,
         this.#session(data, store),
-        data,
       ),
     );
   }
@@ -230,7 +232,6 @@ export class ScheduleCard extends LitElement {
     rooms: readonly RoomInfo[],
     room: RoomInfo,
     session: EditSession,
-    data: RoomData,
   ) {
     const locale = hass.locale.language;
     const hour12 = uses12HourClock(hass.locale);
@@ -242,20 +243,25 @@ export class ScheduleCard extends LitElement {
     const apiMismatch = info.api_version !== API_VERSION;
     const readonly = !info.can_edit || apiMismatch;
     const limits = this.#limits(hass, room, config);
-    const dayName = strings.days.long[day] ?? "";
+    const dayName = strings.days.long[day];
 
     return html`
-      ${versionNotice(info, strings)}
-      ${rooms.length > 1 ? this.#roomList(hass, info, rooms, room, strings, locale) : nothing}
-      ${this.#status(hass, strings, room, data, tz, locale, hour12)}
+      ${versionNotice(info, strings)} ${this.#roomList(hass, info, rooms, room, strings, locale)}
       ${info.observation_only ? html`<div class="sub obs">${strings.editor.observation}</div>` : nothing}
       ${!info.can_edit ? html`<div class="notice">${strings.editor.read_only}</div>` : nothing}
       ${this.#conflictNotice(session, strings)}
       <div class="dayline">
         <h3>${day === now.day ? fill(strings.editor.today, { day: dayName }) : dayName}</h3>
-        <span class="sub">${strings.editor.day_hint}</span>
         <span class="save" role="status">${this.#saveStatus(session, strings)}</span>
+        ${helpButton(this.helpOpen, strings.editor.help, () => {
+          this.helpOpen = !this.helpOpen;
+        })}
       </div>
+      ${helpPanel(
+        this.helpOpen,
+        html`${readonly ? nothing : html`<p><span class="fine">${strings.editor.hint_fine}</span><span class="touch">${strings.editor.hint_touch}</span></p>`}
+          <p>${strings.editor.week_hint}</p>`,
+      )}
       ${
         week === null
           ? this.#noPlan(hass, strings, room, session, limits, readonly)
@@ -358,13 +364,24 @@ export class ScheduleCard extends LitElement {
           chart()?.focusSelected();
         }}
       ></termoplan-day-chart>
-      ${readonly ? nothing : html`<p class="hint"><span class="fine">${strings.editor.hint_fine}</span><span class="touch">${strings.editor.hint_touch}</span></p>`}
       <div class="bottom">
         ${this.#pointList(strings, shown, limits, readonly, locale, apply)}
         <div class="box b-week">
           <div class="box-head">
             <h3>${strings.editor.week_title}</h3>
-            <span class="sub">${strings.editor.week_hint}</span>
+            ${
+              readonly
+                ? nothing
+                : html`<button
+                    class="btn copy-open"
+                    @click=${() => {
+                      this.copyTargets = new Set();
+                      openDialog(this.renderRoot, "dialog.copy");
+                    }}
+                  >
+                    ${strings.editor.copy_open}
+                  </button>`
+            }
           </div>
           <termoplan-week-strip
             .week=${withDay(week, day, shown)}
@@ -378,8 +395,8 @@ export class ScheduleCard extends LitElement {
             }}
           ></termoplan-week-strip>
         </div>
-        ${readonly ? nothing : this.#copyBox(strings, week, day, session)}
       </div>
+      ${readonly ? nothing : this.#copyDialog(strings, week, day, session)}
     `;
   }
 
@@ -399,7 +416,7 @@ export class ScheduleCard extends LitElement {
           readonly
             ? nothing
             : html`<button
-                class="btn"
+                class="btn add"
                 @click=${() => {
                   apply(addPointInLargestGap(day, limits));
                 }}
@@ -503,80 +520,84 @@ export class ScheduleCard extends LitElement {
     </div>`;
   }
 
-  #copyBox(strings: Strings, week: Week, day: Weekday, session: EditSession) {
+  #copyDialog(strings: Strings, week: Week, day: Weekday, session: EditSession) {
     const pick = (days: readonly Weekday[]) => {
       this.copyTargets = new Set(days.filter((d) => d !== day));
     };
-    return html`<div class="box b-copy">
-      <h3>${strings.days.copy_from[day]}</h3>
-      <div class="chips">
-        ${WEEKDAYS.filter((d) => d !== day).map(
-          (d) =>
-            html`<label class="chip"
-              ><input
-                type="checkbox"
-                .checked=${live(this.copyTargets.has(d))}
-                @change=${(e: Event) => {
-                  const targets = new Set(this.copyTargets);
-                  if ((e.target as HTMLInputElement).checked) {
-                    targets.add(d);
-                  } else {
-                    targets.delete(d);
-                  }
-                  this.copyTargets = targets;
-                }}
-              />${strings.days.long[d]}</label
-            >`,
-        )}
+    const close = () => {
+      this.renderRoot.querySelector<HTMLDialogElement>("dialog.copy")?.close();
+    };
+    return html`<dialog class="tp copy" aria-labelledby="copy-title" @click=${closeOnBackdrop}>
+      <div class="dlg">
+        <h3 id="copy-title">${strings.days.copy_from[day]}</h3>
+        <div class="chips">
+          ${WEEKDAYS.filter((d) => d !== day).map(
+            (d) =>
+              html`<label class="chip"
+                ><input
+                  type="checkbox"
+                  .checked=${live(this.copyTargets.has(d))}
+                  @change=${(e: Event) => {
+                    const targets = new Set(this.copyTargets);
+                    if ((e.target as HTMLInputElement).checked) {
+                      targets.add(d);
+                    } else {
+                      targets.delete(d);
+                    }
+                    this.copyTargets = targets;
+                  }}
+                />${strings.days.long[d]}</label
+              >`,
+          )}
+        </div>
+        <div class="chips">
+          <button
+            class="btn link"
+            @click=${() => {
+              pick([0, 1, 2, 3, 4]);
+            }}
+          >
+            ${strings.editor.workdays}
+          </button>
+          <button
+            class="btn link"
+            @click=${() => {
+              pick([5, 6]);
+            }}
+          >
+            ${strings.editor.weekend}
+          </button>
+          <button
+            class="btn link"
+            @click=${() => {
+              pick(WEEKDAYS);
+            }}
+          >
+            ${strings.editor.whole_week}
+          </button>
+        </div>
+        <div class="actions">
+          <button class="btn cancel" @click=${close}>${strings.editor.cancel}</button>
+          <button
+            class="btn primary"
+            ?disabled=${this.copyTargets.size === 0}
+            @click=${() => {
+              const targets = WEEKDAYS.filter((d) => this.copyTargets.has(d));
+              session.edit(copyDay(week, day, targets));
+              this.copyTargets = new Set();
+              close();
+              this.#toast(
+                fill(strings.editor.copied, {
+                  days: targets.map((d) => strings.days.short[d]).join(", "),
+                }),
+              );
+            }}
+          >
+            ${strings.editor.copy}
+          </button>
+        </div>
       </div>
-      <div class="chips">
-        <button
-          class="btn link"
-          @click=${() => {
-            pick([0, 1, 2, 3, 4]);
-          }}
-        >
-          ${strings.editor.workdays}
-        </button>
-        <button
-          class="btn link"
-          @click=${() => {
-            pick([5, 6]);
-          }}
-        >
-          ${strings.editor.weekend}
-        </button>
-        <button
-          class="btn link"
-          @click=${() => {
-            pick(WEEKDAYS);
-          }}
-        >
-          ${strings.editor.whole_week}
-        </button>
-      </div>
-      <div>
-        <button
-          class="btn primary"
-          @click=${() => {
-            const targets = WEEKDAYS.filter((d) => this.copyTargets.has(d));
-            if (targets.length === 0) {
-              this.#toast(strings.editor.select_days);
-              return;
-            }
-            session.edit(copyDay(week, day, targets));
-            this.copyTargets = new Set();
-            this.#toast(
-              fill(strings.editor.copied, {
-                days: targets.map((d) => strings.days.short[d]).join(", "),
-              }),
-            );
-          }}
-        >
-          ${strings.editor.copy}
-        </button>
-      </div>
-    </div>`;
+    </dialog>`;
   }
 
   #roomList(
@@ -606,35 +627,6 @@ export class ScheduleCard extends LitElement {
           >${room.name}${measured === null ? nothing : html`<span class="tv">${formatTenths(measured, locale)}</span>`}
         </button>`;
       })}
-    </div>`;
-  }
-
-  #status(
-    hass: HomeAssistant,
-    strings: Strings,
-    room: RoomInfo,
-    data: RoomData,
-    tz: Zone,
-    locale: string,
-    hour12: boolean,
-  ) {
-    const measured = measuredTenths(hass, room);
-    const heating = isHeating(hass, room);
-    return html`<div class="status">
-      <span class="big">${measured === null ? "—" : formatTenths(measured, locale)}</span>
-      ${heating === null ? nothing : html`<span class="pill ${heating ? "on" : ""}">${heating ? strings.status.heating : strings.status.idle}</span>`}
-      ${data.planned === null ? nothing : html`<span class="it">${strings.status.target_now} <b>${formatTenths(data.planned, locale)}</b></span>`}
-      ${
-        data.next === null
-          ? nothing
-          : html`<span class="it"
-              >${fillParts(strings.status.then, {
-                value: html`<b>${formatTenths(data.next.tenths, locale)}</b>`,
-                when: whenLabel(data.next.at, tz, this.now, strings, locale, hour12),
-              })}</span
-            >`
-      }
-      <span class="it ents">${room.climate.join(" · ")}</span>
     </div>`;
   }
 
@@ -678,7 +670,7 @@ export class ScheduleCard extends LitElement {
         return texts.saved;
       case "error":
         return html`<span class="err"
-            >${fill(texts.error, { reason: texts.reasons[session.errorCode ?? "connection"] })}</span
+            >${fill(texts.error, { reason: texts.reasons[session.errorCode] })}</span
           >
           <button
             class="btn link"
@@ -756,6 +748,7 @@ export class ScheduleCard extends LitElement {
     tokens,
     controls,
     roomControls,
+    popupStyles,
     css`
       :host {
         display: block;
@@ -771,33 +764,6 @@ export class ScheduleCard extends LitElement {
       }
       .loading {
         min-height: 120px;
-      }
-      .status {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 4px 14px;
-        padding: 10px 12px;
-        background: var(--tp-surface-2);
-        border-radius: var(--tp-radius);
-      }
-      .status .big {
-        font-size: 24px;
-        font-weight: 500;
-        letter-spacing: -0.02em;
-        font-variant-numeric: tabular-nums;
-      }
-      .status .it {
-        font-size: 13px;
-        color: var(--tp-muted);
-      }
-      .status .it b {
-        color: var(--tp-ink);
-        font-weight: 600;
-      }
-      .status .ents {
-        font-size: 12px;
-        overflow-wrap: anywhere;
       }
       .obs {
         margin-top: -8px;
@@ -823,19 +789,16 @@ export class ScheduleCard extends LitElement {
       .save .err {
         color: var(--error-color, #db4437);
       }
-      .hint {
-        margin: 0;
-        color: var(--tp-muted);
-        font-size: 12.5px;
-        max-width: 70ch;
+      .dayline .help-btn {
+        align-self: center;
       }
-      .hint .touch {
+      .help .touch {
         display: none;
       }
       .bottom {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "week" "points" "copy";
+        grid-template-areas: "week" "points";
         gap: 14px;
         align-items: start;
       }
@@ -844,9 +807,6 @@ export class ScheduleCard extends LitElement {
       }
       .b-week {
         grid-area: week;
-      }
-      .b-copy {
-        grid-area: copy;
       }
       .plist {
         display: grid;
@@ -918,14 +878,14 @@ export class ScheduleCard extends LitElement {
       @container (min-width: 620px) {
         .bottom {
           grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-          grid-template-areas: "points week" "points copy";
+          grid-template-areas: "points week";
         }
       }
       @media (pointer: coarse) {
-        .hint .touch {
+        .help .touch {
           display: inline;
         }
-        .hint .fine {
+        .help .fine {
           display: none;
         }
         .ib {
@@ -969,9 +929,6 @@ export class ScheduleCard extends LitElement {
         .ib.del {
           width: 32px;
         }
-        .status .big {
-          font-size: 21px;
-        }
       }
       /* Very narrow cards (and 12-hour clocks, "06:00 AM"): the value goes to a second line. */
       @container (max-width: 359px) {
@@ -995,9 +952,7 @@ export class ScheduleCard extends LitElement {
   ];
 }
 
-if (!customElements.get(CARD_TYPE)) {
-  customElements.define(CARD_TYPE, ScheduleCard);
-}
+define(CARD_TYPE, ScheduleCard);
 
 declare global {
   interface HTMLElementTagNameMap {

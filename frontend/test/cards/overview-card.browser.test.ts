@@ -5,9 +5,8 @@ import "../harness/ha-stub";
 import "../../src/cards/overview/overview-card";
 import type { OverviewCard } from "../../src/cards/overview/overview-card";
 import type { Week } from "../../src/core/schedule";
-import type { HomeAssistant } from "../../src/data/hass";
+import type { HassEntity, HomeAssistant } from "../../src/data/hass";
 import type { HouseChart } from "../../src/ui/house-chart";
-import type { RoomChart } from "../../src/ui/room-chart";
 import { FakeConnection, haError, INFO, roomMessage } from "../data/fake-connection";
 import { applyTheme } from "../harness/ha-stub";
 import { H, roomHistory } from "../harness/history";
@@ -58,6 +57,11 @@ async function mount(
     width?: number;
     historyError?: string;
     officeName?: string;
+    /** A room's history in the reply; undefined leaves the room out. */
+    history?: (key: string, start: number, end: number) => Record<string, unknown> | undefined;
+    states?: Record<string, HassEntity>;
+    /** Rooms the integration lists without sending their state. */
+    stateless?: string[];
   } = {},
 ): Promise<Mounted> {
   const connection = new FakeConnection();
@@ -77,7 +81,12 @@ async function mount(
       start,
       end,
       now: NOW,
-      rooms: Object.fromEntries(rooms.map((key) => [key, roomHistory(start, end)])),
+      rooms: Object.fromEntries(
+        rooms.flatMap((key) => {
+          const data = options.history ? options.history(key, start, end) : roomHistory(start, end);
+          return data === undefined ? [] : [[key, data]];
+        }),
+      ),
       outdoor: [[start, -20]],
     });
   };
@@ -103,6 +112,7 @@ async function mount(
         attributes: { current_temperature: 19.1 },
       },
       "switch.biuro": { entity_id: "switch.biuro", state: "off", attributes: {} },
+      ...options.states,
     },
   };
   card.hass = hass;
@@ -119,14 +129,16 @@ async function mount(
           : r,
       ),
     },
-    rooms: {
-      salon: {
-        ...roomMessage("salon", 3, WEEK),
-        planned: 210,
-        next: { at: "2027-01-04T21:00:00+00:00", tenths: 180 },
-      },
-      biuro: roomMessage("biuro", null, null),
-    },
+    rooms: Object.fromEntries(
+      Object.entries({
+        salon: {
+          ...roomMessage("salon", 3, WEEK),
+          planned: 210,
+          next: { at: "2027-01-04T21:00:00+00:00", tenths: 180 },
+        },
+        biuro: roomMessage("biuro", null, null),
+      }).filter(([key]) => !(options.stateless ?? []).includes(key)),
+    ),
   });
   await settle(card);
   return { card, root: must(card.shadowRoot), connection, requests };
@@ -136,10 +148,7 @@ async function settle(card: OverviewCard): Promise<void> {
   for (let i = 0; i < 4; i += 1) {
     await vi.advanceTimersByTimeAsync(0);
     await card.updateComplete;
-    const charts =
-      card.shadowRoot?.querySelectorAll<HouseChart | RoomChart>(
-        "termoplan-house-chart, termoplan-room-chart",
-      ) ?? [];
+    const charts = card.shadowRoot?.querySelectorAll<HouseChart>("termoplan-house-chart") ?? [];
     await Promise.all([...charts].map((chart) => chart.updateComplete));
   }
 }
@@ -163,9 +172,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("whole house", () => {
-  it("shows tiles and asks for today without measurements", async () => {
-    const { root, requests } = await mount();
+describe("the day", () => {
+  it("shows tiles and asks for the whole day of every room, with measurements", async () => {
+    const { card, root, requests } = await mount();
 
     const tiles = [...root.querySelectorAll(".tile")].map((tile) =>
       [".name", ".pill", ".t", ".m"].map((part) => tile.querySelector(part)?.textContent.trim()),
@@ -179,22 +188,39 @@ describe("whole house", () => {
       start: new Date(DAY_START).toISOString(),
       end: new Date(DAY_START + 24 * H).toISOString(),
       rooms: ["salon", "biuro"],
-      measured_points: 0,
+      measured_points: 300,
     });
-    expect(root.querySelector(".legend .note")?.textContent).toContain("Dziś");
+    expect(root.querySelector(".help")).toBeNull();
+    root.querySelector<HTMLButtonElement>(".card-head .help-btn")?.click();
+    await settle(card);
+    expect(root.querySelector(".help")?.textContent).toContain("Dziś");
   });
 
-  it("draws the setpoint until now, the plan afterwards and heating lanes", async () => {
+  it("draws the setpoint until now, the plan afterwards and heating as a shared glow", async () => {
     const { root } = await mount();
     const chart = shadow(root, "termoplan-house-chart");
 
-    expect(chart.querySelectorAll("path")).toHaveLength(2);
     expect(chart.querySelector(".now-t")?.textContent).toBe("teraz");
-    expect([...chart.querySelectorAll(".name")].map((n) => n.textContent)).toEqual([
-      "Salon",
-      "Biuro",
+    // Both rooms heat at the same times, so each heating stretch is split into two halves.
+    const glows = [...chart.querySelectorAll<SVGRectElement>(".glow")];
+    expect(glows).toHaveLength(4);
+    const [upper, lower] = glows.map((g) => ({
+      y: Number(g.getAttribute("y")),
+      h: Number(g.getAttribute("height")),
+    }));
+    expect(upper?.h).toBeCloseTo(lower?.h ?? 0);
+    expect(lower?.y).toBeCloseTo((upper?.y ?? 0) + (upper?.h ?? 0));
+    const legend = [...root.querySelectorAll(".chartfoot .legend span")].map((s) =>
+      s.textContent.trim(),
+    );
+    expect(legend).toEqual([
+      "zadana",
+      "ręczna zmiana",
+      "zmierzona",
+      "tło w kolorze pomieszczenia: grzanie",
     ]);
-    expect([...chart.querySelectorAll("text.ax")].map((t) => t.textContent)).toContain("1,5 h");
+    expect(chart.querySelectorAll("path.setpoint")).toHaveLength(2);
+    expect(chart.querySelectorAll("path.measured")).toHaveLength(2);
   });
 
   it("asks for other days, including a 23-hour DST day", async () => {
@@ -205,23 +231,38 @@ describe("whole house", () => {
 
     const last = must(requests.at(-1));
     expect(Date.parse(String(last["end"])) - Date.parse(String(last["start"]))).toBe(23 * H);
-    expect(root.querySelector(".legend .note")?.textContent).toBe(
-      "niedziela 28.03: zadana i grzanie z historii.",
+    root.querySelector<HTMLButtonElement>(".card-head .help-btn")?.click();
+    await settle(card);
+    expect(root.querySelector(".help p")?.textContent).toBe(
+      "niedziela 28.03: wszystko z historii.",
     );
   });
 
-  it("hides rooms in the line chart and switches to the heat map", async () => {
-    const { card, root } = await mount();
-    root.querySelectorAll<HTMLButtonElement>(".chips .chip")[1]?.click();
-    await settle(card);
-    expect(shadow(root, "termoplan-house-chart").querySelectorAll(".name")).toHaveLength(1);
+  it("chooses the rooms on the chart with the tiles, keeping at least one", async () => {
+    const { card, root, requests } = await mount();
+    const tiles = [...root.querySelectorAll<HTMLButtonElement>(".tile")];
+    const asked = requests.length;
+    expect(tiles.map((tile) => tile.getAttribute("aria-pressed"))).toEqual(["true", "true"]);
 
-    root.querySelectorAll<HTMLButtonElement>(".card-head .seg:not(.days) button")[3]?.click();
+    tiles[1]?.click();
     await settle(card);
-    const heatmap = shadow(root, "termoplan-house-chart");
-    expect(heatmap.querySelectorAll(".name")).toHaveLength(2);
-    expect(heatmap.querySelector(".val")?.textContent).toBe("18,0");
-    expect(root.querySelector(".grad")).not.toBeNull();
+    expect(tiles.map((tile) => tile.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+    expect(shadow(root, "termoplan-house-chart").querySelectorAll("path.setpoint")).toHaveLength(1);
+    expect(root.querySelectorAll(".stats tbody tr")).toHaveLength(1);
+
+    tiles[0]?.click();
+    await settle(card);
+    expect(tiles[0]?.getAttribute("aria-pressed")).toBe("true");
+    // Every room's history is loaded already, so choosing rooms asks for nothing.
+    expect(requests.length).toBe(asked);
+  });
+
+  it("starts with the rooms from chart_rooms", async () => {
+    const { root } = await mount({ config: { chart_rooms: ["biuro"] } });
+    const pressed = [...root.querySelectorAll(".tile")].map((tile) =>
+      tile.getAttribute("aria-pressed"),
+    );
+    expect(pressed).toEqual(["false", "true"]);
   });
 
   it("shows every room's values at the pointer", async () => {
@@ -229,8 +270,8 @@ describe("whole house", () => {
     const svg = must(shadow(root, "termoplan-house-chart").querySelector("svg"));
     const rect = svg.getBoundingClientRect();
     const width = svg.viewBox.baseVal.width;
-    // 07:30 local is 7.5 h into the day; the plot starts after the 156 px label column.
-    const px = 156 + (7.5 / 24) * (width - 156 - 14);
+    // 07:30 local is 7.5 h into the day; the plot starts after the 34 px temperature labels.
+    const px = 34 + (7.5 / 24) * (width - 34 - 14);
     svg.dispatchEvent(
       new PointerEvent("pointermove", {
         clientX: rect.left + (px * rect.width) / width,
@@ -244,16 +285,7 @@ describe("whole house", () => {
       .querySelector(".tip")
       ?.textContent.replace(/\s+/g, " ")
       .trim();
-    expect(tip).toMatch(/^pn 4\.01, 07:30 Salon ręcznie 23,0° Biuro ręcznie 23,0°$/);
-  });
-
-  it("opens a room's history from a tile", async () => {
-    const { card, root, requests } = await mount();
-    root.querySelectorAll<HTMLButtonElement>(".tile")[1]?.click();
-    await settle(card);
-
-    expect(root.querySelector(".rbtn[aria-checked=true]")?.textContent).toContain("Biuro");
-    expect(requests.at(-1)).toMatchObject({ rooms: ["biuro"], measured_points: 720 });
+    expect(tip).toMatch(/^pn 4\.01, 07:30 Salon ręcznie 23,0° 20,0° Biuro ręcznie 23,0° 20,0°$/);
   });
 
   it("reports a missing recorder", async () => {
@@ -264,49 +296,42 @@ describe("whole house", () => {
   });
 });
 
-describe("rooms", () => {
-  it("shows statistics, the chart and events for the range", async () => {
-    const { card, root, requests } = await mount({ config: { default_view: "rooms" } });
-
-    expect(requests[0]).toMatchObject({
-      start: new Date(NOW - 24 * H).toISOString(),
-      end: new Date(NOW).toISOString(),
-      rooms: ["salon"],
-    });
-    const stats = [...root.querySelectorAll(".stat .v")].map((v) => v.textContent);
-    expect(stats).toEqual(["1 h 30 min", "2", "± 0,50°", "1"]);
-    const chart = shadow(root, "termoplan-room-chart");
-    expect(chart.querySelector(".marker")?.textContent).toBe("ręcznie 23,0°");
-    // The range starts on Sunday 3 January at 10:00; events come newest first.
-    const events = [...root.querySelectorAll(".events li")].map((li) =>
-      [...li.children].map((part) => part.textContent.trim()),
+describe("numbers and events", () => {
+  it("lists each shown room's numbers for the day", async () => {
+    const { root } = await mount();
+    const rows = [...root.querySelectorAll(".stats tbody tr")].map((row) =>
+      [...row.children].map((cell) => cell.textContent.trim()),
     );
-    expect(events).toEqual([
-      ["nd 3.01, 22:00", "Powrót do planu: naciśnięto „Wróć do planu”"],
-      ["nd 3.01, 21:00", "Wstrzymano polecenia dla climate.salon: za dużo w ciągu godziny"],
-      ["nd 3.01, 20:00", "Urządzenie climate.salon nie przyjęło 18,0°"],
-      ["nd 3.01, 19:30", "Ustawiono 21,0° na climate.salon i włączono tryb grzania"],
-      ["nd 3.01, 19:00", "Ustawiono 21,0° na climate.salon"],
-      ["nd 3.01, 18:00", "Powrót do planu: zadana znów zgodna z planem"],
-      ["nd 3.01, 17:00", "Zmiana zadanej na climate.salon: z 21,0° na 23,0°"],
+    expect(rows).toEqual([
+      ["Salon", "1 h 30 min", "2", "± 0,5°", "1"],
+      ["Biuro", "1 h 30 min", "2", "± 0,5°", "1"],
     ]);
-
-    root.querySelectorAll<HTMLButtonElement>(".card-head .seg button")[4]?.click();
-    await settle(card);
-    expect(
-      Date.parse(String(requests.at(-1)?.["end"])) - Date.parse(String(requests.at(-1)?.["start"])),
-    ).toBe(168 * H);
   });
 
-  it("asks for history up to this very moment, not the last full minute", async () => {
-    vi.setSystemTime(NOW + 42_000);
-    const { requests } = await mount({ config: { default_view: "rooms" } });
-    // A fresh instance may have only a state recorded seconds ago; it must be in range.
-    expect(requests[0]?.["end"]).toBe(new Date(NOW + 42_000).toISOString());
+  it("lists the newest events first and shows the rest on request", async () => {
+    const { card, root } = await mount();
+    const listed = () =>
+      [...root.querySelectorAll(".events li")].map((li) =>
+        [...li.children]
+          .map((part) => part.textContent.trim())
+          .filter((part) => part !== "")
+          .join(" "),
+      );
+    // Both rooms have seven events; the newest come first.
+    expect(listed()).toHaveLength(8);
+    expect(listed()[0]).toBe("12:00 Salon: Powrót do planu: naciśnięto „Wróć do planu”");
+    const more = must(root.querySelector<HTMLButtonElement>(".more"));
+    expect(more.textContent.trim()).toBe("Pokaż wszystkie (14)");
+
+    more.click();
+    await settle(card);
+    expect(listed()).toHaveLength(14);
+    expect(listed().at(-1)).toBe("07:00 Biuro: Zmiana zadanej na climate.salon: z 21,0° na 23,0°");
+    expect(more.textContent.trim()).toBe("Pokaż mniej");
   });
 
   it("refreshes data that includes now about every minute", async () => {
-    const { card, requests } = await mount({ config: { default_view: "rooms" } });
+    const { card, requests } = await mount();
     const before = requests.length;
     // The card's clock ticks every 30 s, so a refresh is due at the first tick after 60 s.
     await vi.advanceTimersByTimeAsync(91_000);
@@ -317,8 +342,170 @@ describe("rooms", () => {
   it("rejects an invalid configuration", () => {
     const card = document.createElement("termoplan-overview-card");
     expect(() => {
-      card.setConfig({ type: "custom:termoplan-overview-card", history_range: "2w" });
+      card.setConfig({ type: "custom:termoplan-overview-card", chart_rooms: [] });
     }).toThrow("Invalid Termoplan card configuration");
+  });
+});
+
+describe("edge cases", () => {
+  it("renders nothing until Home Assistant hands it over", async () => {
+    const card = document.createElement("termoplan-overview-card");
+    card.setConfig({ type: "custom:termoplan-overview-card" });
+    document.body.append(card);
+    mounted.push(card);
+    await card.updateComplete;
+    expect(card.shadowRoot?.childElementCount).toBe(0);
+  });
+
+  it("explains a missing integration", async () => {
+    const connection = new FakeConnection();
+    connection.subscribeError = { code: "unknown_command" };
+    const card = document.createElement("termoplan-overview-card");
+    card.setConfig({ type: "custom:termoplan-overview-card" });
+    document.body.append(card);
+    mounted.push(card);
+    card.hass = { connection, language: "pl", locale: { language: "pl" }, states: {} };
+    await vi.waitFor(async () => {
+      await card.updateComplete;
+      expect(card.shadowRoot?.textContent).toContain(
+        "Integracja Termoplan nie jest skonfigurowana",
+      );
+    });
+  });
+
+  it("reports rooms the card refers to but the integration lacks", async () => {
+    const { root } = await mount({ config: { rooms: ["garaz"] } });
+    expect(root.textContent).toContain("Nie skonfigurowano pomieszczeń");
+  });
+
+  it("shows all rooms when chart_rooms names none of them", async () => {
+    const { root } = await mount({ config: { chart_rooms: ["garaz"] } });
+    const pressed = [...root.querySelectorAll(".tile")].map((t) => t.getAttribute("aria-pressed"));
+    expect(pressed).toEqual(["true", "true"]);
+  });
+
+  it("reports a failed history request and tries again", async () => {
+    const { card, root, requests } = await mount({ historyError: "unknown_error" });
+    expect(root.querySelector(".notice.error")?.textContent).toBe(
+      "Nie udało się wczytać historii.",
+    );
+    const asked = requests.length;
+    await vi.advanceTimersByTimeAsync(91_000);
+    await settle(card);
+    expect(requests.length).toBeGreaterThan(asked);
+  });
+
+  it("copes with rooms without history, readings or state", async () => {
+    const { root } = await mount({
+      history: (key, start, end) => (key === "salon" ? roomHistory(start, end) : undefined),
+      states: {
+        "climate.biuro": { entity_id: "climate.biuro", state: "heat", attributes: {} },
+        "switch.biuro": { entity_id: "switch.biuro", state: "unavailable", attributes: {} },
+      },
+      stateless: ["biuro"],
+    });
+    const office = must(root.querySelectorAll(".tile")[1]);
+    expect(office.querySelector(".t")?.textContent).toBe("—");
+    expect(office.querySelector(".m")?.textContent).toBe("");
+    expect(office.querySelector(".pill")).toBeNull();
+    const rows = [...root.querySelectorAll(".stats tbody tr")].map((row) =>
+      [...row.children].map((cell) => cell.textContent.trim()),
+    );
+    expect(rows[1]).toEqual(["Biuro", "0 h 00 min", "0", "—", "0"]);
+  });
+
+  it("names every kind of event, also with missing details", async () => {
+    const event = (id: number, type: string, data: Record<string, unknown>) => ({
+      id,
+      at: new Date(DAY_START + id * H).toISOString(),
+      room: "salon",
+      type,
+      data,
+    });
+    const { root } = await mount({
+      history: (key, start, end) =>
+        key === "salon"
+          ? {
+              ...roomHistory(start, end),
+              events: [
+                event(1, "schedule_changed", {}),
+                event(2, "control_changed", { enabled: true }),
+                event(3, "control_changed", { enabled: false }),
+                event(4, "override_ended", { reason: "who knows" }),
+                event(6, "override_ended", {}),
+                event(5, "manual_change", { entity_id: "climate.salon" }),
+              ],
+            }
+          : { ...roomHistory(start, end), events: [] },
+    });
+    const texts = [...root.querySelectorAll(".events li")].map((li) =>
+      li.textContent.replace(/\s+/g, " ").trim(),
+    );
+    // The room's name is for screen readers; on screen the dot's colour stands for it.
+    expect(texts).toEqual([
+      "06:00Salon: Powrót do planu:",
+      "05:00Salon: Zmiana zadanej na climate.salon: z — na —",
+      "04:00Salon: Powrót do planu:",
+      "03:00Salon: Wyłączono sterowanie",
+      "02:00Salon: Włączono sterowanie",
+      "01:00Salon: Zmieniono plan",
+    ]);
+  });
+
+  it("says when a day has no events", async () => {
+    const { root } = await mount({
+      history: (_key, start, end) => ({ ...roomHistory(start, end), events: [] }),
+    });
+    expect(root.querySelector(".events .empty")?.textContent).toBe("Brak zdarzeń tego dnia.");
+  });
+
+  it("explains tomorrow in the help", async () => {
+    const { card, root } = await mount();
+    [...root.querySelectorAll<HTMLButtonElement>(".days button")].at(-1)?.click();
+    root.querySelector<HTMLButtonElement>(".card-head .help-btn")?.click();
+    await settle(card);
+    expect(root.querySelector(".help p")?.textContent).toBe("Jutro (wtorek 5.01): sam plan.");
+  });
+
+  it("shows a hidden room again from its tile", async () => {
+    const { card, root } = await mount();
+    const office = must(root.querySelectorAll<HTMLButtonElement>(".tile")[1]);
+    office.click();
+    await settle(card);
+    office.click();
+    await settle(card);
+    expect(office.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("keeps the results of the days on offer, not more", async () => {
+    const { card, root, requests, connection } = await mount();
+    const days = [...root.querySelectorAll<HTMLButtonElement>(".days button")];
+    for (const day of days) {
+      day.click();
+      await settle(card);
+    }
+    const asked = requests.length;
+    // Every past day is cached: going back asks for nothing.
+    days[0]?.click();
+    await settle(card);
+    expect(requests.length).toBe(asked);
+
+    // A plan change is a new result; the oldest one makes room for it.
+    connection.push?.({ type: "room", room: { ...roomMessage("salon", 4, WEEK), planned: 210 } });
+    await settle(card);
+    days[1]?.click();
+    await settle(card);
+    expect(requests.length).toBe(asked + 2);
+  });
+
+  it("shows the target without a next change when the plan has none", async () => {
+    const { card, root, connection } = await mount();
+    connection.push?.({
+      type: "room",
+      room: { ...roomMessage("salon", 3, WEEK), planned: 210, next: null },
+    });
+    await settle(card);
+    expect(root.querySelector(".tile .m")?.textContent).toBe("cel 21,0°");
   });
 });
 
@@ -374,20 +561,7 @@ describe("layout", () => {
       await settle(card);
       const house = shadow(root, "termoplan-house-chart");
       expect(overlaps(house.querySelectorAll("text"))).toEqual([]);
-      expect(overlaps(root.querySelectorAll(".tile, .seg, .chip"))).toEqual([]);
-
-      root.querySelectorAll<HTMLButtonElement>(".card-head .seg:not(.days) button")[3]?.click();
-      await settle(card);
-      const heatmap = shadow(root, "termoplan-house-chart");
-      expect(overlaps(heatmap.querySelectorAll(".name, circle, text.ax"))).toEqual([]);
-
-      root.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]?.click();
-      await settle(card);
-      await vi.advanceTimersByTimeAsync(50);
-      await settle(card);
-      const room = shadow(root, "termoplan-room-chart");
-      expect(overlaps(room.querySelectorAll("text"))).toEqual([]);
-      expect(overlaps(root.querySelectorAll(".stat"))).toEqual([]);
+      expect(overlaps(root.querySelectorAll(".tile, .chartfoot > *, .below > *"))).toEqual([]);
       const right = card.getBoundingClientRect().right;
       const overflowing = [...root.querySelectorAll(".card-in *")]
         .filter((e) => e.getBoundingClientRect().right > right + 0.5)

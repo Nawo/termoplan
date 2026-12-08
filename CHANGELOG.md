@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0b2] - 2026-12-08
+Simpler cards, one overview of the day, and fixes of control found in a review of 0.2.0b1.
+
 ### Added
 - Integration icon and logo (`custom_components/termoplan/brand/`, shown by Home Assistant 2026.3 and
   later); sources in `docs/brand/`.
@@ -15,7 +18,37 @@ All notable changes to this project are documented here. The format follows
 - The card picker shows live previews of both cards, and their names and descriptions in the user's
   language (they were always English, because the language was read before Home Assistant set it).
 
+### Changed
+- Simpler cards (ADR 0008): explanations behind a "?" button, copying a day to other days in a
+  dialog, and the day selector under the chart. The
+  whole-house chart shows heating as a glow in each room's colour (rooms heating at once share
+  its height) with a colour legend underneath, instead of a label column and heating lanes; the
+  room view drops its heating strip. The overview
+  shows one day of the rooms chosen with its tiles instead of separate "Whole house" and "Rooms"
+  views: setpoint thick (dashed where set by hand), measured temperature thin, heating as the
+  glow, and under the chart each room's numbers for the day and the day's events (eight, then
+  "Show all"). New option `chart_rooms`; `default_view` and `history_range` are ignored. The
+  editor drops its status box (the room chips show the temperature, also for a single room). The
+  observation notice no longer says control is missing.
+
+### Removed
+- The heat map of the whole-house chart; a `house_chart` option in a card's YAML is ignored.
+
 ### Fixed
+- Control (found in a review of 0.2.0b1; ADR 0007):
+  - A valve returning to the plan no longer ends a manual change made on another valve of the
+    room; the override ends when every valve is back on the plan.
+  - A valve that shows the new value and falls back to the old one is no longer taken as
+    confirmed: a command counts once the value has held until its verification, and a target
+    sent afresh more than three times within an hour is given up with a repair.
+  - Switching Home Assistant to °F stops commands at once, including retries under way.
+  - Turning a valve back to the value Termoplan sent now ends the manual change.
+  - A valve dropping off the network during verifications no longer restarts the attempts, and
+    coming back lifts a hold at most once an hour.
+  - Setpoints a valve reports while Home Assistant is still starting no longer start a manual
+    change in a controlled room (unless a person made them).
+  - Reloading Termoplan keeps each valve's command limit, hold and last command.
+- Overview: a failed history request is retried; tomorrow is no longer fetched every minute.
 - Overview tiles: a long room name no longer clips the "heating" badge on narrow screens; the badge
   moves below the name.
 

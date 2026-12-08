@@ -82,6 +82,7 @@ async function mount(
     info?: unknown;
     rooms?: unknown[];
     width?: number;
+    states?: Record<string, HassEntity>;
   } = {},
 ): Promise<Mounted> {
   const connection = new FakeConnection();
@@ -101,7 +102,7 @@ async function mount(
     connection,
     language: "pl",
     locale: { language: "pl", time_format: "24" },
-    states: states(),
+    states: { ...states(), ...options.states },
   };
   card.hass = hass;
   await vi.waitFor(() => {
@@ -166,9 +167,12 @@ describe("rendering", () => {
       ],
     });
 
-    expect(root.querySelector(".roomlist")).toBeNull();
-    const status = must(root.querySelector(".status")?.textContent).replace(/\s+/g, " ").trim();
-    expect(status).toBe("20,5° grzeje cel teraz 18,0° potem 21,0° o 06:00 climate.salon");
+    // One room still gets its chip: it is where the room's temperature is shown.
+    const chips = [...root.querySelectorAll(".rbtn")].map((b) =>
+      b.textContent.replace(/\s+/g, " ").trim(),
+    );
+    expect(chips).toEqual(["Salon20,5°"]);
+    expect(root.querySelector(".status")).toBeNull();
     expect(root.querySelector(".dayline h3")?.textContent).toBe("poniedziałek (dziś)");
     expect(chart(root).querySelectorAll(".pt")).toHaveLength(3);
     expect(chart(root).querySelector(".now-t")?.textContent).toBe("teraz 05:00");
@@ -191,7 +195,6 @@ describe("rendering", () => {
     await settle(card);
 
     expect(root.querySelector(".rbtn[aria-checked=true]")?.textContent).toContain("Biuro");
-    expect(root.querySelector(".pill")?.textContent).toBe("czeka");
     expect(root.querySelectorAll(".prow")).toHaveLength(1);
   });
 
@@ -201,8 +204,10 @@ describe("rendering", () => {
       rooms: [roomMessage("salon", 3, WEEK), roomMessage("biuro", 1)],
       config: { rooms: ["biuro"], default_room: "biuro" },
     });
-    expect(root.querySelector(".roomlist")).toBeNull();
-    expect(root.querySelector(".status .ents")?.textContent).toBe("climate.biuro");
+    expect([...root.querySelectorAll(".rbtn")].map((b) => b.getAttribute("aria-checked"))).toEqual([
+      "true",
+    ]);
+    expect(root.querySelector(".rbtn")?.textContent).toContain("Biuro");
   });
 
   it("uses six-hour ticks on narrow cards", async () => {
@@ -367,6 +372,35 @@ describe("the point list", () => {
   });
 });
 
+describe("folded parts", () => {
+  it("keeps the help folded until asked", async () => {
+    const { card, root } = await mount();
+    expect(root.querySelector(".help")).toBeNull();
+
+    root.querySelector<HTMLButtonElement>(".help-btn")?.click();
+    await settle(card);
+
+    expect(root.querySelector(".help-btn")?.getAttribute("aria-expanded")).toBe("true");
+    expect(root.querySelector(".help")?.textContent).toContain("Przeciągnij punkt");
+  });
+
+  it("closes the copy dialog without changes, by its button or the backdrop", async () => {
+    const { root, connection } = await mount();
+    const dialog = must(root.querySelector<HTMLDialogElement>("dialog.copy"));
+    root.querySelector<HTMLButtonElement>(".copy-open")?.click();
+    dialog.querySelector<HTMLButtonElement>(".btn.cancel")?.click();
+    expect(dialog.open).toBe(false);
+
+    root.querySelector<HTMLButtonElement>(".copy-open")?.click();
+    // A click inside the content keeps it open; one on the dialog itself is the backdrop.
+    dialog.querySelector("h3")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(dialog.open).toBe(true);
+    dialog.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(dialog.open).toBe(false);
+    expect(lastSaved(connection)).toBeUndefined();
+  });
+});
+
 describe("week and copying", () => {
   it("chooses a day in the week strip and copies it to workdays", async () => {
     const changed = withDay(WEEK, 6, [{ minute: 0, tenths: 160 }]);
@@ -379,16 +413,38 @@ describe("week and copying", () => {
       ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await settle(card);
     expect(root.querySelector(".dayline h3")?.textContent).toBe("niedziela");
-    expect(root.querySelector(".b-copy h3")?.textContent).toBe("Kopiuj plan z niedzieli na:");
-
-    root.querySelector<HTMLButtonElement>(".b-copy .btn.primary")?.click();
-    expect(toasts.at(-1)).toBe("Zaznacz dni, na które skopiować plan");
-    root.querySelectorAll<HTMLButtonElement>(".b-copy .btn.link")[0]?.click();
+    const dialog = must(root.querySelector<HTMLDialogElement>("dialog.copy"));
+    expect(dialog.open).toBe(false);
+    root.querySelector<HTMLButtonElement>(".copy-open")?.click();
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector("h3")?.textContent).toBe("Kopiuj plan z niedzieli na:");
+    const copy = must(dialog.querySelector<HTMLButtonElement>(".btn.primary"));
+    const boxes = [...dialog.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+    const links = [...dialog.querySelectorAll<HTMLButtonElement>(".btn.link")];
+    const checked = () => boxes.map((box) => box.checked);
+    // Nothing chosen: nothing to copy.
+    expect(copy.disabled).toBe(true);
+    boxes[0]?.click();
     await settle(card);
-    root.querySelector<HTMLButtonElement>(".b-copy .btn.primary")?.click();
+    expect(copy.disabled).toBe(false);
+    boxes[0]?.click();
+    await settle(card);
+    expect(copy.disabled).toBe(true);
+    // The shortcuts leave out the day being copied (Sunday).
+    links[1]?.click();
+    await settle(card);
+    expect(checked()).toEqual([false, false, false, false, false, true]);
+    links[2]?.click();
+    await settle(card);
+    expect(checked()).toEqual([true, true, true, true, true, true]);
+    links[0]?.click();
+    await settle(card);
+    expect(checked()).toEqual([true, true, true, true, true, false]);
+    copy.click();
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
 
     expect(toasts.at(-1)).toBe("Skopiowano na: Pn, Wt, Śr, Cz, Pt");
+    expect(dialog.open).toBe(false);
     const sunday = changed[6];
     expect(lastSaved(connection)?.["week"]).toEqual(
       dumpWeek([sunday, sunday, sunday, sunday, sunday, WEEK[5], sunday]),
@@ -429,6 +485,24 @@ describe("saving and conflicts", () => {
     expect(root.querySelector(".save")?.textContent).toBe("Zapisano");
   });
 
+  it("can load the other version of a conflicting change", async () => {
+    const { card, root, connection } = await mount();
+    root.querySelectorAll(".prow")[1]?.querySelectorAll<HTMLButtonElement>(".ib")[1]?.click();
+    await settle(card);
+    const theirs = withDay(WEEK, 0, [{ minute: 0, tenths: 170 }]);
+    connection.push?.({ type: "room", room: roomMessage("salon", 4, theirs) });
+    await settle(card);
+
+    root
+      .querySelector(".notice.warn")
+      ?.querySelector<HTMLButtonElement>(".btn:not(.primary)")
+      ?.click();
+    await settle(card);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(lastSaved(connection)).toBeUndefined();
+    expect(root.querySelectorAll(".prow")).toHaveLength(1);
+  });
+
   it("lets the user resolve a conflicting change made elsewhere", async () => {
     const { card, root, connection } = await mount();
     root.querySelectorAll(".prow")[1]?.querySelectorAll<HTMLButtonElement>(".ib")[1]?.click();
@@ -450,11 +524,107 @@ describe("saving and conflicts", () => {
   });
 });
 
+describe("details", () => {
+  it("renders nothing until Home Assistant hands it over", async () => {
+    const card = document.createElement("termoplan-schedule-card");
+    card.setConfig({ type: "custom:termoplan-schedule-card" });
+    document.body.append(card);
+    mounted.push(card);
+    await card.updateComplete;
+    expect(card.shadowRoot?.childElementCount).toBe(0);
+  });
+
+  it("moves the now line with the clock", async () => {
+    const { card, root } = await mount();
+    await vi.advanceTimersByTimeAsync(31_000);
+    await settle(card);
+    expect(chart(root).querySelector(".now-t")?.textContent).toBe("teraz 05:00");
+    await vi.advanceTimersByTimeAsync(30_000);
+    await settle(card);
+    expect(chart(root).querySelector(".now-t")?.textContent).toBe("teraz 05:01");
+  });
+
+  it("drops the observation notice when Termoplan controls devices", async () => {
+    const { root } = await mount({ info: { ...INFO, observation_only: false } });
+    expect(root.querySelector(".obs")).toBeNull();
+  });
+
+  it("selects a point from the list, lowers it and refuses an empty time", async () => {
+    const { card, root, connection } = await mount();
+    const row = must(root.querySelectorAll<HTMLElement>(".prow")[1]);
+    row.click();
+    await settle(card);
+    expect(row.classList.contains("sel")).toBe(true);
+
+    row.querySelectorAll<HTMLButtonElement>(".ib")[0]?.click();
+    await settle(card);
+    expect(row.querySelector<HTMLInputElement>("input[inputmode=decimal]")?.value).toBe("20,5");
+
+    const time = must(row.querySelector<HTMLInputElement>("input[type=time]"));
+    time.value = "";
+    time.dispatchEvent(new Event("change"));
+    await settle(card);
+    expect(time.value).toBe("06:00");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(savedMonday(connection)).toEqual([
+      { minute: 0, tenths: 180 },
+      { minute: 360, tenths: 205 },
+      { minute: 1320, tenths: 180 },
+    ]);
+  });
+
+  it("ignores chart events that do not apply", async () => {
+    const { card, root, connection } = await mount();
+    const day = must(root.querySelector("termoplan-day-chart"));
+    day.dispatchEvent(new CustomEvent("tp-commit"));
+    day.dispatchEvent(new CustomEvent("tp-nudge", { detail: { index: 9, minutes: 5, steps: 0 } }));
+    await settle(card);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(lastSaved(connection)).toBeUndefined();
+  });
+
+  it("shows no temperature for a room that measures nothing", async () => {
+    const { root } = await mount({
+      info: TWO_ROOMS,
+      rooms: [roomMessage("salon", 3, WEEK), roomMessage("biuro", 1)],
+      states: { "sensor.biuro": { entity_id: "sensor.biuro", state: "unknown", attributes: {} } },
+    });
+    expect(root.querySelectorAll(".rbtn")[1]?.querySelector(".tv")).toBeNull();
+  });
+
+  it("reports a room the integration lists without a state", async () => {
+    const { card, root, connection } = await mount();
+    connection.push?.({ type: "config", info: INFO, rooms: {} });
+    await settle(card);
+    expect(root.querySelector(".notice.warn")?.textContent).toContain("salon");
+  });
+
+  it("starts a new plan at 20 °C when the device reports no setpoint", async () => {
+    const { card, root, connection } = await mount({
+      rooms: [roomMessage("salon", null, null)],
+      states: { "climate.salon": { entity_id: "climate.salon", state: "heat", attributes: {} } },
+    });
+    root.querySelector<HTMLButtonElement>(".notice .btn.primary")?.click();
+    await settle(card);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(lastSaved(connection)).toMatchObject({ week: { mon: [{ minute: 0, tenths: 200 }] } });
+  });
+
+  it("offers no plan to read-only users", async () => {
+    const { root } = await mount({
+      info: { ...INFO, can_edit: false },
+      rooms: [roomMessage("salon", null, null)],
+    });
+    expect(root.querySelector(".notice .btn.primary")).toBeNull();
+  });
+});
+
 describe("states", () => {
   it("is read-only for users who may not edit", async () => {
     const { root } = await mount({ info: { ...INFO, can_edit: false } });
     expect(root.textContent).toContain("Plany mogą zmieniać tylko administratorzy.");
     expect(root.querySelector(".b-copy")).toBeNull();
+    expect(root.querySelector(".copy-open")).toBeNull();
     expect(root.querySelector(".b-points .box-head .btn")).toBeNull();
     expect(chart(root).querySelector(".pt")?.getAttribute("tabindex")).toBe("-1");
   });

@@ -7,7 +7,9 @@ import { temperatureColor } from "../core/colors";
 import { linearScale } from "../core/geometry";
 import { MINUTES_PER_DAY, type Week, type Weekday } from "../core/schedule";
 import { fill, type Strings } from "../i18n";
+import { watchWidth } from "./resize";
 import { tokens } from "./styles";
+import { define } from "./define";
 
 declare global {
   interface HTMLElementEventMap {
@@ -64,17 +66,13 @@ export class WeekStrip extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    // Applying the width in the next frame keeps the resize from re-triggering the observer
-    // within the same frame ("ResizeObserver loop" errors, which Home Assistant logs).
-    this.#observer = new ResizeObserver((entries) => {
-      const width = Math.round(entries[0]?.contentRect.width ?? 0);
-      if (width > 0 && width !== this.width) {
-        requestAnimationFrame(() => {
-          this.width = width;
-        });
-      }
-    });
-    this.#observer.observe(this);
+    this.#observer = watchWidth(
+      this,
+      () => this.width,
+      (width) => {
+        this.width = width;
+      },
+    );
   }
 
   override disconnectedCallback(): void {
@@ -102,7 +100,7 @@ export class WeekStrip extends LitElement {
         const selected = weekday === this.selected;
         return svg`<g class="row" data-day=${weekday} role="button" tabindex="0"
             aria-pressed=${selected ? "true" : "false"}
-            aria-label=${fill(this.strings.editor.edit_day, { day: this.strings.days.long[weekday] ?? "" })}>
+            aria-label=${fill(this.strings.editor.edit_day, { day: this.strings.days.long[weekday] })}>
           <text class="ax ${selected ? "sel" : ""}" x="0" y=${y0 + 12.5}>${this.strings.days.short[weekday]}</text>
           ${day.map((point, i) => {
             const end = day[i + 1]?.minute ?? MINUTES_PER_DAY;
@@ -127,8 +125,8 @@ export class WeekStrip extends LitElement {
   }
 
   #dayOf(event: Event): Weekday | null {
-    const target = event.target;
-    const row = target instanceof Element ? target.closest<SVGGElement>(".row") : null;
+    // Events of this strip come from its own SVG elements.
+    const row = (event.target as Element).closest<SVGGElement>(".row");
     return row === null ? null : (Number(row.dataset["day"]) as Weekday);
   }
 
@@ -147,9 +145,7 @@ export class WeekStrip extends LitElement {
   };
 }
 
-if (!customElements.get("termoplan-week-strip")) {
-  customElements.define("termoplan-week-strip", WeekStrip);
-}
+define("termoplan-week-strip", WeekStrip);
 
 declare global {
   interface HTMLElementTagNameMap {

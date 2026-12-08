@@ -53,3 +53,21 @@ timing below is a starting point that diagnostics will check.
 9. **Deferred:** a resume button in the cards (the entity can be added to any dashboard), and
    merging quick knob turns into one `manual_change` (each step is logged; the override follows
    the last value, so behaviour is unaffected).
+
+## Revisions after review (0.2.0b2)
+A review of 0.2.0b1 reproduced seven defects in tests; each now has a scenario in
+`tests/integration/test_control.py`.
+- Decision 3: a command is confirmed at its verification, when the device still holds the value,
+  not at the first report (a valve that shows the value and falls back looped every five
+  minutes). A target sent afresh `COMMAND_REPEATS` (3) times within the hour is given up like a
+  failed one. Attempts keep counting while the device is unavailable, and a device coming back
+  lifts a hold at most once per hold. Right before each command the actuator asks its room
+  whether commands are still allowed; a change of the unit system re-checks at once.
+- Decision 4: Termoplan's last command is forgotten once confirmed and after a manual change, so
+  turning a valve back to that value is a manual change too.
+- Decision 5: an override ends "back to plan" only when every available valve of the room holds
+  the plan; one valve returning (its own open-window function) does not undo a change on another.
+  "Resume schedule" also resets the repeat count. Before Home Assistant has settled, setpoint
+  changes without a user do not start an override in a controlled room.
+- Actuators live in the hub keyed by entity, so reloads keep limits, holds and the last command.
+

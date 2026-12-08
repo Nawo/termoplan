@@ -70,7 +70,7 @@ export function whenLabel(
   if (sameDate(date, addDays(today, 1))) {
     return fill(strings.status.tomorrow_at, { time });
   }
-  return fill(strings.status.weekday_at, { day: strings.days.on[target.day] ?? "", time });
+  return fill(strings.status.weekday_at, { day: strings.days.on[target.day], time });
 }
 
 function sameDate(a: { year: number; month: number; day: number }, b: typeof a): boolean {

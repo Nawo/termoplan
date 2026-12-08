@@ -58,6 +58,9 @@ COMMAND_VERIFY: Final = (timedelta(seconds=30), timedelta(minutes=2), timedelta(
 COMMAND_TIMEOUT: Final = timedelta(seconds=20)
 # A device Termoplan gave up on is tried again after this long, or as soon as it comes back.
 COMMAND_HOLD: Final = timedelta(hours=1)
+# A target confirmed and then lost again this often within the window (a device that falls back to
+# its old value) is given up like a failed one.
+COMMAND_REPEATS: Final = 3
 # A fuse against a fault that would flood a battery-powered valve with commands.
 COMMAND_LIMIT: Final = 20
 COMMAND_LIMIT_WINDOW: Final = timedelta(hours=1)

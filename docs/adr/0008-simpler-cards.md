@@ -1,0 +1,50 @@
+# ADR 0008: Simpler cards
+
+Date: 2026-12-08. Status: accepted. Deviates from the mockup (`docs/mockup/termoplan.html`).
+
+## Context
+After a day of use in a real home the maintainer found both cards too busy: every tool and every
+explanation was on screen at once, which made them easy to get lost in, above all on a phone.
+
+## Decisions
+1. **Help behind "?".** The editor's instructions and the overview's note about what a day shows
+   and its pointer hint are shown only after pressing a round "?" button (`ui/popups.ts`). The
+   help remembers nothing.
+2. **Copying a day is a dialog.** It opens a native modal `<dialog>` in the card's shadow root:
+   focus handling and Esc come from the browser, a click on the backdrop closes it, and "Copy"
+   stays disabled until a day is chosen (a notice under a modal dialog would not be seen). The
+   rooms of the overview are chosen with its tiles (decision 8), without a dialog.
+3. **The editor keeps the point list and the week with temperatures side by side.** Folding the
+   list and replacing the week with plain day buttons was tried and rejected the same day: the
+   maintainer wanted to see the week's shape and the exact points at once. "Copy to other days…"
+   sits in the week box's header.
+4. **No heat map.** The whole-house chart only draws lines. A `house_chart` key left in a card's
+   YAML is ignored, so existing dashboards keep working.
+5. **The whole-house chart's day selector sits under the chart, on the right**, next to the legend,
+   where the eye lands after reading the chart.
+6. **The editor has no status box.** The room chips above it already show each room's temperature,
+   and the chart shows the plan and "now"; the box repeated both, plus the devices' entity IDs. A
+   card with one room shows its chip too, so the temperature stays visible.
+7. **Heating is a glow, not a strip.** The whole-house chart lost its label column (setpoint and
+   heating captions, room names, heated hours) and its heating lanes; the background is tinted
+   in a room's colour while it heats, and rooms heating at once share the chart's height in
+   equal bands, in the order of the tiles (`core/history.ts: heatingBands`). A legend under the
+   chart explains the line styles; the tooltip still lists every room. This is a trial: with many
+   rooms heating at once the bands get thin.
+8. **One view instead of "Whole house" and "Rooms".** The overview shows one day of the rooms
+   chosen with the tiles (`chart_rooms` sets the first choice; at least one stays chosen): the
+   setpoint thick and dashed where set by hand, the measured temperature thin, heating as the
+   glow of decision 7. Under the chart, each room's numbers for the day in a small table (on
+   narrow cards, labelled blocks) and the day's events of the chosen rooms, eight at first with
+   "Show all". The history of every room with a tile is fetched for the day, so choosing rooms
+   costs no request. Dropped: the 3- and 7-day ranges, the per-room markers and the outdoor
+   temperature line (the history API still returns it). `default_view` and `history_range` are
+   ignored in old YAML.
+9. **Tiles wrap the heating badge** under a long room name instead of letting it overflow.
+10. **Accessibility and requests.** The day buttons are a group of toggle buttons, not tabs. An
+    event names its room for screen readers. The chart's tooltip is not a live region (it follows
+    the pointer; the tiles and the table carry the values). A failed history request is retried
+    like today's data; a past day is fetched once, and a future day (only the plan) again only
+    when a revision changes it. The setpoint line ends at the server's "now", like the
+    measurements.
+11. **The whole frontend is held to full coverage**, components included, like the Python code.
