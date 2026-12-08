@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0b1] - 2026-12-08
+Second beta: control, off by default.
+
 ### Added
 - Control of thermostats (ADR 0007), off until both "Observe only" is switched off and a room's
   Control switch is on. At each change of the plan every thermostat of the room gets the planned
