@@ -25,7 +25,6 @@ import {
   withDay,
 } from "../../core/editing";
 import {
-  formatMinute,
   formatNumber,
   formatStep,
   formatTenths,
@@ -36,7 +35,7 @@ import {
 import { displayRange, type ValueRange } from "../../core/geometry";
 import { type Day, MAX_TENTHS, MIN_TENTHS, type Week, type Weekday } from "../../core/schedule";
 import { toTenths } from "../../core/temps";
-import { addDays, localDateOf, weekdayOf, zone, type Zone } from "../../core/zoned";
+import { zone, type Zone } from "../../core/zoned";
 import type { Info, RoomData, RoomInfo } from "../../data/api";
 import { type HomeAssistant, uses12HourClock } from "../../data/hass";
 import { EditSession } from "../../data/session";
@@ -44,19 +43,23 @@ import { storeFor, type TermoplanStore } from "../../data/store";
 import { fill, fillParts, type Strings, stringsFor } from "../../i18n";
 import "../../ui/day-chart";
 import type { DayChart, MoveDetail, NudgeDetail } from "../../ui/day-chart";
-import { controls, tokens } from "../../ui/styles";
+import { controls, roomControls, tokens } from "../../ui/styles";
 import "../../ui/week-strip";
 import { API_VERSION } from "../../version";
+import {
+  currentSetpoint,
+  isHeating,
+  measuredTenths,
+  type Now,
+  nowIn,
+  visibleRooms,
+  whenLabel,
+} from "../shared";
 import { CARD_TYPE, parseConfig, type ScheduleCardConfig } from "./config";
 
 const WEEKDAYS: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 const CLOCK_MS = 30_000;
 const DEFAULT_LIMITS = { low: 50, high: 300 };
-
-interface Now {
-  readonly day: Weekday;
-  readonly minute: number;
-}
 
 export class ScheduleCard extends LitElement {
   @state() private config: ScheduleCardConfig | undefined;
@@ -179,7 +182,7 @@ export class ScheduleCard extends LitElement {
         html`<div class="notice error">${strings.errors[state.error]}</div>`,
       );
     }
-    const rooms = visibleRooms(state.info, config);
+    const rooms = visibleRooms(state.info, config.rooms);
     if (rooms.length === 0) {
       return this.#frame(config, html`<div class="notice warn">${strings.errors.no_rooms}</div>`);
     }
@@ -751,6 +754,7 @@ export class ScheduleCard extends LitElement {
   static override styles = [
     tokens,
     controls,
+    roomControls,
     css`
       :host {
         display: block;
@@ -766,44 +770,6 @@ export class ScheduleCard extends LitElement {
       }
       .loading {
         min-height: 120px;
-      }
-      .roomlist {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .rbtn {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        border: 1px solid var(--tp-line);
-        background: var(--tp-surface);
-        border-radius: 10px;
-        padding: 6px 11px;
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 500;
-      }
-      .rbtn:hover {
-        border-color: var(--tp-muted);
-      }
-      .rbtn[aria-checked="true"] {
-        border-color: var(--rc);
-        box-shadow: inset 0 0 0 1.5px var(--rc);
-        font-weight: 600;
-      }
-      .rbtn .tv {
-        font-size: 12px;
-        color: var(--tp-muted);
-        font-variant-numeric: tabular-nums;
-      }
-      .dot {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: var(--rc);
-        flex: none;
-        display: inline-block;
       }
       .status {
         display: flex;
@@ -831,20 +797,6 @@ export class ScheduleCard extends LitElement {
       .status .ents {
         font-size: 12px;
         overflow-wrap: anywhere;
-      }
-      .pill {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 2px 7px;
-        border-radius: 99px;
-        white-space: nowrap;
-        background: var(--tp-surface);
-        color: var(--tp-muted);
-        align-self: center;
-      }
-      .pill.on {
-        background: color-mix(in srgb, var(--tp-heat) 14%, transparent);
-        color: var(--tp-heat);
       }
       .obs {
         margin-top: -8px;
@@ -986,9 +938,6 @@ export class ScheduleCard extends LitElement {
           font-size: 16px;
           padding: 7px 8px;
         }
-        .rbtn {
-          padding: 8px 12px;
-        }
       }
       @container (max-width: 439px) {
         .card-in {
@@ -1043,87 +992,6 @@ export class ScheduleCard extends LitElement {
       }
     `,
   ];
-}
-
-/** Rooms the card shows, in the card's order when it lists them. */
-export function visibleRooms(info: Info, config: ScheduleCardConfig): RoomInfo[] {
-  if (config.rooms === undefined) {
-    return info.rooms;
-  }
-  return config.rooms.flatMap((key) => info.rooms.filter((room) => room.key === key));
-}
-
-function nowIn(tz: Zone, at: number): Now {
-  const date = localDateOf(at, tz);
-  const wall = tz.wallMs(at);
-  return {
-    day: weekdayOf(date),
-    minute: Math.floor((wall - Date.UTC(date.year, date.month - 1, date.day)) / 60_000),
-  };
-}
-
-/** "at 06:00", "tomorrow at 06:00" or "on Monday at 06:00", in the server's time zone. */
-function whenLabel(
-  at: number,
-  tz: Zone,
-  nowAt: number,
-  strings: Strings,
-  locale: string,
-  hour12: boolean,
-): string {
-  const date = localDateOf(at, tz);
-  const target = nowIn(tz, at);
-  const time = formatMinute(target.minute, locale, hour12);
-  const today = localDateOf(nowAt, tz);
-  if (sameDate(date, today)) {
-    return fill(strings.status.today_at, { time });
-  }
-  if (sameDate(date, addDays(today, 1))) {
-    return fill(strings.status.tomorrow_at, { time });
-  }
-  return fill(strings.status.weekday_at, { day: strings.days.on[target.day] ?? "", time });
-}
-
-function sameDate(a: { year: number; month: number; day: number }, b: typeof a): boolean {
-  return a.year === b.year && a.month === b.month && a.day === b.day;
-}
-
-function numericState(hass: HomeAssistant, entityId: string): number | null {
-  const value = Number(hass.states[entityId]?.state);
-  return Number.isFinite(value) && hass.states[entityId]?.state !== "" ? value : null;
-}
-
-/** The room temperature: its sensor, or the first climate entity's own measurement. */
-export function measuredTenths(hass: HomeAssistant, room: RoomInfo): number | null {
-  if (room.temperature !== null) {
-    const value = numericState(hass, room.temperature);
-    return value === null ? null : toTenths(value);
-  }
-  for (const id of room.climate) {
-    const value = hass.states[id]?.attributes["current_temperature"];
-    if (typeof value === "number" && Number.isFinite(value)) {
-      return toTenths(value);
-    }
-  }
-  return null;
-}
-
-/** Whether the room heats now; null when nothing reports it. */
-export function isHeating(hass: HomeAssistant, room: RoomInfo): boolean | null {
-  if (room.heating !== null) {
-    const state = hass.states[room.heating]?.state;
-    return state === "on" ? true : state === "off" ? false : null;
-  }
-  const actions = room.climate
-    .map((id) => hass.states[id]?.attributes["hvac_action"])
-    .filter((a) => typeof a === "string");
-  return actions.length === 0 ? null : actions.includes("heating");
-}
-
-function currentSetpoint(hass: HomeAssistant, room: RoomInfo): number | null {
-  const first = room.climate[0];
-  const value = first === undefined ? undefined : hass.states[first]?.attributes["temperature"];
-  return typeof value === "number" && Number.isFinite(value) ? toTenths(value) : null;
 }
 
 if (!customElements.get(CARD_TYPE)) {

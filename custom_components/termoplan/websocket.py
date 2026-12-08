@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 import probatio
 
 from .const import DOMAIN
+from .history import async_history
 from .hub import DATA_HUB, TermoplanHub
 from .model.schedule import ScheduleError, parse_week
 from .storage import RevisionConflictError
@@ -17,6 +20,10 @@ ERR_UNKNOWN_ROOM = "unknown_room"
 ERR_UNAUTHORIZED = "unauthorized"
 ERR_REVISION_CONFLICT = "revision_conflict"
 ERR_INVALID_SCHEDULE = "invalid_schedule"
+ERR_INVALID_RANGE = "invalid_range"
+ERR_RECORDER_UNAVAILABLE = "recorder_unavailable"
+MAX_HISTORY_RANGE = timedelta(days=8)
+MAX_MEASURED_POINTS = 2000
 
 
 @callback
@@ -26,6 +33,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_subscribe)
     websocket_api.async_register_command(hass, websocket_set_schedule)
     websocket_api.async_register_command(hass, websocket_events)
+    websocket_api.async_register_command(hass, websocket_history)
 
 
 @websocket_api.websocket_command({probatio.Required("type"): f"{DOMAIN}/info"})
@@ -113,6 +121,58 @@ def websocket_events(
         room=msg.get("room"), before_id=msg.get("before_id"), limit=msg["limit"]
     )
     connection.send_result(msg["id"], {"events": [event.as_dict() for event in events]})
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/history",
+        probatio.Required("start"): str,
+        probatio.Required("end"): str,
+        probatio.Optional("rooms"): [str],
+        probatio.Optional("measured_points", default=0): probatio.All(
+            int, probatio.Range(min=0, max=MAX_MEASURED_POINTS)
+        ),
+    }
+)
+@websocket_api.async_response
+async def websocket_history(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return the history of rooms over a range of at most eight days (see spec/api.md)."""
+    hub = hass.data[DATA_HUB]
+    start = dt_util.parse_datetime(msg["start"])
+    end = dt_util.parse_datetime(msg["end"])
+    if (
+        start is None
+        or end is None
+        or start.tzinfo is None
+        or end.tzinfo is None
+        or not start < end <= start + MAX_HISTORY_RANGE
+    ):
+        connection.send_error(
+            msg["id"],
+            ERR_INVALID_RANGE,
+            "start and end must be ISO times with an offset, <= 8 days",
+        )
+        return
+    keys: list[str] = msg.get("rooms", [room.key for room in hub.config.rooms])
+    rooms = [hub.config.room(key) for key in keys]
+    missing = [key for key, room in zip(keys, rooms, strict=True) if room is None]
+    if missing:
+        connection.send_error(msg["id"], ERR_UNKNOWN_ROOM, f"Unknown room {missing[0]}")
+        return
+    if "recorder" not in hass.config.components:
+        connection.send_error(msg["id"], ERR_RECORDER_UNAVAILABLE, "The recorder is not running")
+        return
+    result = await async_history(
+        hass,
+        hub,
+        [r for r in rooms if r is not None],
+        start=start,
+        end=end,
+        measured_points=msg["measured_points"],
+    )
+    connection.send_result(msg["id"], result)
 
 
 def _info(hub: TermoplanHub, connection: websocket_api.ActiveConnection) -> dict[str, Any]:

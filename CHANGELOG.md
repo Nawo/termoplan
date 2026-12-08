@@ -19,3 +19,7 @@ All notable changes to this project are documented here. The format follows
   copying days, automatic saving with conflict resolution between browsers, visual card editor,
   light and dark themes, phone to laptop layouts, Polish and English. Served with a no-cache loader,
   so card updates need only a browser reload.
+- Overview card (`custom:termoplan-overview-card`): room tiles, the whole house on one day (setpoint
+  lines or heat map with heating lanes, past days, today and tomorrow), and each room's history
+  with statistics and events. History is aggregated by the new `termoplan/history` command.
+- One `schedule_changed` event per editing burst instead of one per autosave.

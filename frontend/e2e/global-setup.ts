@@ -29,6 +29,12 @@ export default async function globalSetup(): Promise<void> {
           type: "panel",
           cards: [{ type: "custom:termoplan-schedule-card" }],
         },
+        {
+          title: "Przegląd",
+          path: "overview",
+          type: "panel",
+          cards: [{ type: "custom:termoplan-overview-card" }],
+        },
       ],
     },
   });

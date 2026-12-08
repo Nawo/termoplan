@@ -141,3 +141,64 @@ export const controls = css`
     }
   }
 `;
+
+/** The room buttons and the heating pill, shared by both cards. */
+export const roomControls = css`
+  .roomlist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .rbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--tp-line);
+    background: var(--tp-surface);
+    border-radius: 10px;
+    padding: 6px 11px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .rbtn:hover {
+    border-color: var(--tp-muted);
+  }
+  .rbtn[aria-checked="true"] {
+    border-color: var(--rc);
+    box-shadow: inset 0 0 0 1.5px var(--rc);
+    font-weight: 600;
+  }
+  .rbtn .tv {
+    font-size: 12px;
+    color: var(--tp-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--rc);
+    flex: none;
+    display: inline-block;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 99px;
+    white-space: nowrap;
+    background: var(--tp-surface);
+    color: var(--tp-muted);
+    align-self: center;
+  }
+  .pill.on {
+    background: color-mix(in srgb, var(--tp-heat) 14%, transparent);
+    color: var(--tp-heat);
+  }
+  @media (pointer: coarse) {
+    .rbtn {
+      padding: 8px 12px;
+    }
+  }
+`;

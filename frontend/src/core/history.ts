@@ -1,0 +1,201 @@
+/**
+ * Working with the history the integration sends (spec/api.md): values at an instant, what the
+ * whole-house chart draws, statistics and time-axis ticks. Times are epoch ms, values tenths.
+ */
+
+import { addDays, type LocalDate, localDateOf, localToUtc, type Zone } from "./zoned";
+
+/** From `at` on the value is `tenths` (or unknown). */
+export type Step = readonly [at: number, tenths: number | null];
+/** A half-open interval [start, end). */
+export type Interval = readonly [start: number, end: number];
+/** The plan over [start, end); `null` where there was no plan yet. */
+export type PlanPiece = readonly [start: number, end: number, tenths: number | null];
+/** A measurement held until the next one; `null` from an instant the sensor was unavailable. */
+export type Reading = Step;
+
+/** The value of a step series at `at` (unknown before its first step). */
+export function stepAt(steps: readonly Step[], at: number): number | null {
+  let value: number | null = null;
+  for (const [from, tenths] of steps) {
+    if (from > at) {
+      break;
+    }
+    value = tenths;
+  }
+  return value;
+}
+
+/** The planned value at `at`, if the plan covers that instant. */
+export function planAt(plan: readonly PlanPiece[], at: number): number | null {
+  return plan.find(([start, end]) => start <= at && at < end)?.[2] ?? null;
+}
+
+export interface DisplaySegment {
+  readonly start: number;
+  readonly end: number;
+  readonly tenths: number | null;
+  /** The device's setpoint differed from the plan (a manual change or a device program). */
+  readonly manual: boolean;
+  /** The future: the plan, not something that happened. */
+  readonly planned: boolean;
+}
+
+/**
+ * What the whole-house chart draws for one room over [start, end): until `now` the setpoint
+ * the device actually had, from `now` on the plan.
+ */
+export function houseSegments(
+  setpoint: readonly Step[],
+  plan: readonly PlanPiece[],
+  start: number,
+  end: number,
+  now: number,
+): DisplaySegment[] {
+  const cuts = new Set<number>([start, end]);
+  for (const [at] of setpoint) {
+    cuts.add(at);
+  }
+  for (const [from, to] of plan) {
+    cuts.add(from);
+    cuts.add(to);
+  }
+  cuts.add(now);
+  const points = [...cuts].filter((t) => t >= start && t <= end).sort((a, b) => a - b);
+  const segments: DisplaySegment[] = [];
+  for (const [from, to] of pairs(points)) {
+    const planned = from >= now;
+    const scheduled = planAt(plan, from);
+    const actual = planned ? scheduled : stepAt(setpoint, from);
+    const segment = {
+      start: from,
+      end: to,
+      tenths: actual,
+      manual: !planned && actual !== null && scheduled !== null && actual !== scheduled,
+      planned,
+    };
+    const last = segments.at(-1);
+    if (
+      // `last` is undefined only for the first segment, whose value is never `undefined`.
+      last?.tenths === segment.tenths &&
+      last.manual === segment.manual &&
+      last.planned === segment.planned
+    ) {
+      segments[segments.length - 1] = { ...last, end: to };
+    } else {
+      segments.push(segment);
+    }
+  }
+  return segments;
+}
+
+/** The parts of intervals inside [start, end). */
+export function clipIntervals(
+  intervals: readonly Interval[],
+  start: number,
+  end: number,
+): Interval[] {
+  return intervals
+    .map(([a, b]): Interval => [Math.max(a, start), Math.min(b, end)])
+    .filter(([a, b]) => a < b);
+}
+
+/** Minutes of heating within [start, end). */
+export function heatingMinutes(intervals: readonly Interval[], start: number, end: number): number {
+  return clipIntervals(intervals, start, end).reduce((sum, [a, b]) => sum + (b - a), 0) / 60_000;
+}
+
+/** How often heating started within (start, end); heating already on at `start` is not a start. */
+export function heatingStarts(intervals: readonly Interval[], start: number, end: number): number {
+  return intervals.filter(([a]) => a > start && a < end).length;
+}
+
+/**
+ * Time-weighted mean distance between the measured temperature (held until the next sample) and
+ * the setpoint, in tenths; null when they never overlap.
+ */
+export function meanDeviation(
+  measured: readonly Reading[],
+  setpoint: readonly Step[],
+  start: number,
+  end: number,
+): number | null {
+  const cuts = [...new Set([start, end, ...measured.map(([t]) => t), ...setpoint.map(([t]) => t)])]
+    .filter((t) => t >= start && t <= end)
+    .sort((a, b) => a - b);
+  let weighted = 0;
+  let total = 0;
+  for (const [from, to] of pairs(cuts)) {
+    const span = to - from;
+    const m = stepAt(measured, from);
+    const s = stepAt(setpoint, from);
+    if (m !== null && s !== null) {
+      weighted += Math.abs(m - s) * span;
+      total += span;
+    }
+  }
+  return total === 0 ? null : weighted / total;
+}
+
+export interface Tick {
+  readonly at: number;
+  readonly date: LocalDate;
+  readonly minute: number;
+  /** Local midnight: the label shows the date. */
+  readonly midnight: boolean;
+}
+
+/**
+ * Ticks every `stepHours` hours of local time within [start, end], in the server's time zone.
+ * Steps longer than a day tick every `stepHours / 24` days at midnight. Hours a DST gap skips
+ * produce no tick.
+ */
+export function timeTicks(start: number, end: number, tz: Zone, stepHours: number): Tick[] {
+  const ticks: Tick[] = [];
+  const first = localDateOf(start, tz);
+  const last = localDateOf(end, tz);
+  const everyDays = Math.max(1, Math.round(stepHours / 24));
+  const hours =
+    stepHours >= 24
+      ? [0]
+      : Array.from({ length: Math.ceil(24 / stepHours) }, (_, i) => i * stepHours);
+  for (let offset = 0; ; offset += 1) {
+    const date = addDays(first, offset);
+    if (
+      Date.UTC(date.year, date.month - 1, date.day) > Date.UTC(last.year, last.month - 1, last.day)
+    ) {
+      break;
+    }
+    if (offset % everyDays !== 0) {
+      continue;
+    }
+    for (const hour of hours) {
+      const minute = hour * 60;
+      const at = localToUtc(date, minute, tz);
+      const wall = tz.wallMs(at);
+      const exact = wall === Date.UTC(date.year, date.month - 1, date.day) + minute * 60_000;
+      if (exact && at >= start && at <= end) {
+        ticks.push({ at, date, minute, midnight: minute === 0 });
+      }
+    }
+  }
+  return ticks;
+}
+
+/** [start, end) of a local calendar day in the server's time zone (23 or 25 hours on DST days). */
+export function dayBounds(date: LocalDate, tz: Zone): Interval {
+  return [localToUtc(date, 0, tz), localToUtc(addDays(date, 1), 0, tz)];
+}
+
+/** Consecutive pairs: [a, b, c] gives [a, b] and [b, c]. */
+function pairs(items: readonly number[]): [number, number][] {
+  const result: [number, number][] = [];
+  let previous: number | undefined;
+  for (const item of items) {
+    if (previous !== undefined) {
+      result.push([previous, item]);
+    }
+    previous = item;
+  }
+  return result;
+}

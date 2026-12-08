@@ -139,10 +139,14 @@ class TermoplanHub:
         """
         engine = self.rooms[room]
         now = dt_util.utcnow()
+        previous = self.schedules.current(room)
         revision = self.schedules.save(room, week, base_rev=base_rev, user_id=user_id, now=now)
-        self.async_log_event(
-            EventType.SCHEDULE_CHANGED, room, {"rev": revision.rev, "user_id": user_id}, now
-        )
+        # Autosave while editing replaces the revision of the same burst (same valid_from); one
+        # event per editing burst keeps the log readable.
+        if previous is None or revision.valid_from != previous.valid_from:
+            self.async_log_event(
+                EventType.SCHEDULE_CHANGED, room, {"rev": revision.rev, "user_id": user_id}, now
+            )
         engine.async_refresh(RefreshReason.SCHEDULE_CHANGED)
         return revision
 

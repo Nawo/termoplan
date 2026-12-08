@@ -28,7 +28,7 @@ const InfoSchema = v.object({
   rooms: v.array(RoomInfoSchema),
 });
 
-const InstantSchema = v.pipe(
+export const InstantSchema = v.pipe(
   v.string(),
   v.transform((text) => Date.parse(text)),
   v.check((at) => Number.isFinite(at), "invalid instant"),

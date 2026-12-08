@@ -9,6 +9,17 @@ const PLAN: [number, number][] = [
   [1320, 180],
 ];
 
+const KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const NAMES = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"];
+/** Today's weekday (0 = Monday) in the server's time zone: the editor opens on today. */
+function today(): number {
+  const name = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    timeZone: "Europe/Warsaw",
+  }).format(new Date());
+  return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(name);
+}
+
 let ha: HaSocket;
 
 test.beforeAll(async () => {
@@ -60,8 +71,11 @@ test("dragging a point with the mouse saves the plan", async ({ page }) => {
   await waitForSaved(page);
 
   const saved = await roomSchedule(ha, "salon");
-  expect(saved?.week["mon"]?.[1]).toEqual({ minute: 480, tenths: 210 });
-  expect(saved?.week["tue"]).toEqual(PLAN.map(([minute, tenths]) => ({ minute, tenths })));
+  const day = today();
+  expect(saved?.week[KEYS[day] ?? ""]?.[1]).toEqual({ minute: 480, tenths: 210 });
+  expect(saved?.week[KEYS[(day + 1) % 7] ?? ""]).toEqual(
+    PLAN.map(([minute, tenths]) => ({ minute, tenths })),
+  );
 });
 
 test("two browsers changing the same day get a conflict, not a silent overwrite", async ({
@@ -87,11 +101,14 @@ test("two browsers changing the same day get a conflict, not a silent overwrite"
   await waitForSaved(first);
 
   const notice = second.locator("termoplan-schedule-card .notice.warn");
-  await expect(notice).toContainText("poniedziałek");
+  await expect(notice).toContainText(NAMES[today()] ?? "");
   await notice.getByRole("button", { name: "Zostaw moją" }).click();
   await waitForSaved(second);
 
-  expect((await roomSchedule(ha, "salon"))?.week["mon"]?.[1]).toEqual({ minute: 360, tenths: 205 });
+  expect((await roomSchedule(ha, "salon"))?.week[KEYS[today()] ?? ""]?.[1]).toEqual({
+    minute: 360,
+    tenths: 205,
+  });
   await expect(
     first.locator("termoplan-schedule-card .prow").nth(1).locator("input[inputmode=decimal]"),
   ).toHaveValue("20,5");

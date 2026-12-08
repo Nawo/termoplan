@@ -10,7 +10,7 @@ from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.termoplan.const import API_VERSION, DOMAIN
 
-from .common import CONFIG, START, setup_termoplan, week_json
+from .common import CONFIG, START, setup_termoplan, week, week_json
 
 
 @pytest.mark.freeze_time(START)
@@ -182,3 +182,30 @@ async def test_events_filter_and_page(
     assert [e["data"]["enabled"] for e in older] == [True]
     assert [e["room"] for e in everything] == ["salon", "sypialnia", "salon"]
     assert everything[0]["at"] == "2027-01-04T04:00:00+00:00"
+
+
+async def test_history_needs_the_recorder(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    await setup_termoplan(hass)
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {
+            "type": "termoplan/history",
+            "start": "2027-01-04T05:00:00+00:00",
+            "end": "2027-01-04T06:00:00+00:00",
+        }
+    )
+
+    assert (await client.receive_json())["error"]["code"] == "recorder_unavailable"
+
+
+@pytest.mark.freeze_time(START)
+async def test_autosaves_of_one_edit_log_one_event(hass: HomeAssistant) -> None:
+    hub = await setup_termoplan(hass)
+
+    for rev in range(3):
+        hub.async_set_schedule("salon", week([(0, 200 + rev)]), base_rev=rev, user_id="u")
+
+    assert [e.type.value for e in hub.runtime.events()].count("schedule_changed") == 1

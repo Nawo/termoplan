@@ -58,6 +58,21 @@ list with − and + is the easiest. Changes save automatically. If someone chang
 elsewhere at the same time, the card asks which version to keep. Updating the cards needs only a
 browser reload.
 
+## Overview card
+```yaml
+type: custom:termoplan-overview-card
+title: Heating            # optional
+rooms: [living_room, bedroom]   # optional
+default_view: house       # house | rooms
+house_chart: lines        # lines | heatmap
+history_range: 24h        # 24h | 3d | 7d
+```
+
+"Whole house" shows each room's current temperature and plan, and one day (last week, today or
+tomorrow) of every room's setpoint and heating on one time axis, as lines or a heat map. "Rooms"
+shows one room over 24 hours, 3 or 7 days: measured temperature, the setpoint the device had,
+the plan, heating, manual changes and statistics. History comes from the recorder.
+
 ## Development
 Requirements: [uv](https://docs.astral.sh/uv/), Node.js 24+, Docker.
 

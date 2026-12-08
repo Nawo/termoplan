@@ -101,3 +101,54 @@ All fields except `type` are optional; `limit` is 1–1000 (default 200). Result
 | `config_reloaded` | — |
 
 `would_command` records what control would send; this version never sends commands.
+
+## `termoplan/history`
+
+```json
+{
+  "type": "termoplan/history",
+  "start": "2027-01-03T23:00:00.000Z",
+  "end": "2027-01-04T23:00:00.000Z",
+  "rooms": ["salon"],
+  "measured_points": 720
+}
+```
+
+`start` and `end` are ISO times with an offset, at most 8 days apart; `end` may lie in the future
+(the plan covers it, recorded data stops at "now"). `rooms` defaults to all configured rooms.
+`measured_points` (0–2000, default 0) is roughly how many points of the measured temperature to
+return per room; 0 leaves measurements out. Errors: `invalid_range`, `unknown_room`,
+`recorder_unavailable`.
+
+Result (times are epoch milliseconds, values tenths of °C):
+
+```json
+{
+  "start": 1798930800000,
+  "end": 1799017200000,
+  "now": 1798966800000,
+  "rooms": {
+    "salon": {
+      "measured": [[1798930800000, 196], [1798952400000, null], [1798956000000, 201]],
+      "setpoint": [[1798930800000, 180], [1798952400000, 210]],
+      "heating": [[1798952400000, 1798956000000]],
+      "plan": [[1798930800000, 1798952400000, 180], [1798952400000, 1799017200000, 210]],
+      "events": [ … ]
+    }
+  },
+  "outdoor": [[1798930800000, -20]]
+}
+```
+
+- `measured`: the room's temperature sensor (or the first climate entity's
+  `current_temperature`), downsampled with LTTB. Home Assistant records a value only when it
+  changes, so each value holds until the next entry; `null` marks the start of a gap (unavailable
+  or unreadable). Each run between gaps keeps at least three points, so the count can exceed
+  `measured_points` slightly.
+- `setpoint`: the first climate entity's target temperature as steps (`null`: unknown).
+- `heating`: half-open intervals when the room heated: the `heating` entity was on, or any of
+  the room's climate entities reported `hvac_action: heating`.
+- `plan`: the plan in force, from the schedule revisions; `null` before the first revision.
+- `events`: log entries of the room in the range (`manual_change`, `override_ended`,
+  `schedule_changed`, `control_changed`).
+- `outdoor`: the configured outdoor sensor like `measured`, or `null`.

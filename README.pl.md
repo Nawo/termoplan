@@ -58,6 +58,22 @@ liście; na telefonie najwygodniejsza jest lista z przyciskami − i +. Zmiany z
 ktoś w tym samym czasie zmieni ten sam dzień w innym miejscu, karta zapyta, którą wersję zostawić.
 Aktualizacja kart wymaga tylko odświeżenia przeglądarki.
 
+## Karta przeglądu
+```yaml
+type: custom:termoplan-overview-card
+title: Ogrzewanie         # opcjonalnie
+rooms: [salon, sypialnia] # opcjonalnie
+default_view: house       # house | rooms
+house_chart: lines        # lines | heatmap
+history_range: 24h        # 24h | 3d | 7d
+```
+
+„Cały dom” pokazuje aktualną temperaturę i plan każdego pomieszczenia oraz jeden dzień (z
+ostatniego tygodnia, dziś albo jutro): zadane i grzanie wszystkich pomieszczeń na jednej osi czasu,
+jako linie albo mapę ciepła. „Pomieszczenia” pokazują jedno pomieszczenie w zakresie 24 h, 3 lub 7
+dni: temperaturę zmierzoną, faktyczną nastawę urządzenia, plan, grzanie, ręczne zmiany i statystyki.
+Historia pochodzi z recordera.
+
 ## Rozwój
 Wymagania: [uv](https://docs.astral.sh/uv/), Node.js 24+, Docker.
 
