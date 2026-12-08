@@ -18,8 +18,9 @@ import { addDays, localDateOf, localToUtc, type Zone, weekdayOf, zone } from "..
 
 // FC_NUM_RUNS=5000 npm test -- properties   (the "thorough" run before releases)
 const numRuns = Number(process.env["FC_NUM_RUNS"] ?? 100);
-// Scale the per-test timeout with the number of runs (~1 ms per run is typical).
-const options = { timeout: Math.max(5_000, numRuns * 10) };
+// Scale the per-test timeout with the number of runs. A run takes about 1 ms locally, but tens of
+// milliseconds on CI runners with coverage instrumentation, so the floor is generous.
+const options = { timeout: Math.max(30_000, numRuns * 50) };
 const HOUR_MS = 3_600_000;
 const ZONES = Intl.supportedValuesOf("timeZone");
 const START_2026 = Date.UTC(2026, 0, 1);
