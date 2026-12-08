@@ -10,7 +10,7 @@ from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.termoplan.const import API_VERSION, DOMAIN
 
-from .common import CONFIG, START, setup_termoplan, week, week_json
+from .common import CONFIG, START, VERSION, setup_termoplan, week, week_json
 
 
 @pytest.mark.freeze_time(START)
@@ -24,7 +24,7 @@ async def test_info_describes_rooms_and_permissions(
     result = (await client.receive_json())["result"]
 
     assert result["api_version"] == API_VERSION
-    assert result["version"] == "0.0.0"
+    assert result["version"] == VERSION
     assert result["can_edit"] is True
     assert result["observation_only"] is True
     assert result["time_zone"] == "Europe/Warsaw"

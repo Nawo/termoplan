@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 from homeassistant.const import ATTR_TEMPERATURE
@@ -12,6 +14,9 @@ from custom_components.termoplan.const import DOMAIN
 from custom_components.termoplan.hub import DATA_HUB, TermoplanHub
 from custom_components.termoplan.model.schedule import DAY_KEYS, Week, parse_week
 
+VERSION: str = json.loads(
+    (Path(__file__).resolve().parents[2] / "custom_components/termoplan/manifest.json").read_text()
+)["version"]
 TZ = "Europe/Warsaw"
 SALON = "climate.salon"
 SYPIALNIA = "climate.sypialnia"

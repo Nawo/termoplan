@@ -2,9 +2,13 @@
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
-[Semantic Versioning](https://semver.org/).
+[PEP 440](https://peps.python.org/pep-0440/), like Home Assistant (`0.1.0b1` is a beta).
 
 ## [Unreleased]
+
+## [0.1.0b1] - 2026-12-08
+First beta: observes only, never sends commands to devices.
+
 ### Added
 - Project skeleton: integration stub, card bundle build, CI, local Home Assistant for development.
 - Schedule semantics (`spec/schedule.md`): week format with JSON Schema, integer tenths, DST rules

@@ -1,8 +1,9 @@
 """Fail when the integration, the card bundle and a release tag disagree on the version.
 
 Usage: ``python scripts/check_versions.py [vX.Y.Z]``. Home Assistant reads the version from
-``manifest.json``; the cards report theirs from ``frontend/src/version.ts``; HACS takes the
-release tag. A mismatch would make the version check between cards and backend lie.
+``manifest.json``; the cards report theirs from ``frontend/src/version.ts``; the Marketplace
+takes the release tag. Versions follow PEP 440 (``0.1.0b1``); ``package.json`` needs semver, so
+it holds the same version as ``0.1.0-beta.1``.
 """
 
 from __future__ import annotations
@@ -13,6 +14,21 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
+_PEP440 = re.compile(r"^(\d+\.\d+\.\d+)(?:(a|b|rc)(\d+))?$")
+_SEMVER_PRE = {"a": "alpha", "b": "beta", "rc": "rc"}
+
+
+def to_semver(version: str) -> str:
+    """Write a PEP 440 release or pre-release (``0.1.0b1``) as semver (``0.1.0-beta.1``).
+
+    Raises:
+        ValueError: The version is not of the supported form.
+    """
+    match = _PEP440.match(version)
+    if match is None:
+        raise ValueError(f"unsupported version {version!r}")
+    release, kind, number = match.groups()
+    return release if kind is None else f"{release}-{_SEMVER_PRE[kind]}.{number}"
 
 
 def main() -> int:
@@ -25,7 +41,10 @@ def main() -> int:
     match = re.search(r'CARDS_VERSION = "([^"]+)"', version_ts)
     cards = match.group(1) if match else "<missing>"
 
-    found = {"manifest.json": manifest, "package.json": package, "version.ts": cards}
+    found = {"manifest.json": manifest, "version.ts": cards}
+    if package != to_semver(manifest):
+        print(f"Version mismatch: package.json={package}, expected {to_semver(manifest)}")
+        return 1
     if len(sys.argv) > 1:
         found["tag"] = sys.argv[1].removeprefix("v")
 

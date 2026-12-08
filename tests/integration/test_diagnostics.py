@@ -9,7 +9,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.termoplan.const import DOMAIN
 
-from .common import SALON, START, setup_termoplan, week
+from .common import SALON, START, VERSION, setup_termoplan, week
 
 
 @pytest.mark.freeze_time(START)
@@ -31,7 +31,7 @@ async def test_diagnostics_cover_rooms_devices_and_events(
 
     data = await get_diagnostics_for_config_entry(hass, hass_client, entry)
 
-    assert data["version"] == "0.0.0"
+    assert data["version"] == VERSION
     assert data["rooms"]["salon"]["planned"] == 180
     assert data["revisions"]["salon"][0]["rev"] == 1
     assert data["devices"] == {
