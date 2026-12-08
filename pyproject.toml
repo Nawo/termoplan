@@ -83,7 +83,9 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "--strict-markers --strict-config -p no:cacheprovider"
+# respx imports httpx; loaded before Home Assistant it breaks HA's httpx -> httpx2 alias
+# (plugin order varies between machines). Termoplan's tests do not use it.
+addopts = "--strict-markers --strict-config -p no:cacheprovider -p no:respx"
 xfail_strict = true
 filterwarnings = [
   "error::RuntimeWarning",

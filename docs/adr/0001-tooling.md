@@ -27,6 +27,12 @@ strict typing, reproducible builds and tests that run against the exact core rel
    (Renovate `minimumReleaseAge`). Core, its test harness and the dev container image are bumped as
    one group.
 
+7. **The respx pytest plugin is disabled** (`-p no:respx`). Home Assistant 2026.12 aliases
+   `httpx` to `httpx2` when it is imported, which fails if anything imported `httpx` first; the
+   respx plugin does, and pytest loads entry-point plugins in an order that differs between
+   machines (CI failed, the Mac passed). Our tests do not use respx; the harness imports it
+   itself after Home Assistant.
+
 ## Consequences
 - Upgrading Home Assistant means bumping `homeassistant`-related pins together and re-running the
   full suite; CI will later also run against the current beta to warn early.
