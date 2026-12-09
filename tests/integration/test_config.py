@@ -14,7 +14,8 @@ from .common import room
 
 
 def test_empty_options_get_safe_defaults() -> None:
-    assert EMPTY_CONFIG.observation_only is True
+    # Safe without it: each room's Control switch starts off, so nothing is sent until one is on.
+    assert EMPTY_CONFIG.observation_only is False
     assert EMPTY_CONFIG.edit_permission is EditPermission.ALL_USERS
     assert EMPTY_CONFIG.outdoor_temperature is None
     assert EMPTY_CONFIG.rooms == ()

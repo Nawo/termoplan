@@ -8,7 +8,7 @@
 Weekly heating schedules for Home Assistant, edited on a graph, with a whole-house view of plans
 and of when heating actually ran.
 
-**Status: beta.** Tested in one home; expect changes before 1.0. [Polska wersja](README.pl.md).
+[Polska wersja](README.pl.md).
 
 - An integration that stores schedules and applies them to your `climate` entities (thermostatic
   radiator valves, floor heating, …). Rooms are set up in the UI, proposed from your areas.
@@ -18,6 +18,18 @@ and of when heating actually ran.
 ![The overview card: one day of the chosen rooms, with the day's numbers and events](docs/images/overview-house.png)
 
 <sub>Screenshots show the Polish interface; the cards follow Home Assistant's language.</sub>
+
+## Installation
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Nawo&repository=termoplan&category=integration)
+
+Install **Termoplan** from the Marketplace (HACS) and restart Home Assistant once. The cards come
+with the integration: there is no separate dashboard resource to add, and card updates need only
+a browser reload.
+
+<!-- ha-marketplace:exclude-start -->
+If Termoplan is not in the Marketplace's search yet, add it as a custom repository: Marketplace →
+⋮ → **Custom repositories** → `https://github.com/Nawo/termoplan`, type **Integration**.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 Settings → Devices & services → **Add integration** → **Termoplan**. Termoplan proposes a room
@@ -30,7 +42,7 @@ Later changes are under **Configure** on the integration's page, and apply immed
   temperature sensor (optional; otherwise the first thermostat's reading), heating indicator
   (optional, for devices without `hvac_action`) and colour.
 - **Add a room**, **Remove rooms**, **Find new ones in areas** (thermostats not in any room yet).
-- **General settings**: observe only (on by default: Termoplan sends nothing to devices), who
+- **General settings**: observe only (off by default; when on, Termoplan sends nothing to devices), who
   may edit schedules (all users or administrators) and an optional outdoor temperature sensor.
 
 Schedules are edited in the cards and stored in Home Assistant. A removed room keeps its schedule
@@ -43,7 +55,8 @@ everything needed to analyse a room, including how quickly each device confirmed
 
 ## Control
 Termoplan sets a room's thermostats only when **Observe only** is off (Configure → General
-settings) **and** the room's **Control** switch is on. Start with one room and watch its events
+settings; off by default) **and** the room's **Control** switch is on (off for every new room).
+Start with one room and watch its events
 for a few days before switching on the next.
 
 - At each change of the plan, every thermostat of the room gets the planned value, rounded to the

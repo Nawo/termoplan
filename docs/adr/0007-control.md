@@ -71,3 +71,8 @@ A review of 0.2.0b1 reproduced seven defects in tests; each now has a scenario i
   changes without a user do not start an override in a controlled room.
 - Actuators live in the hub keyed by entity, so reloads keep limits, holds and the last command.
 
+## Revision for 1.0.0
+"Observe only" is off by default for new installations; each room's **Control** switch still
+starts off, so a new installation sends nothing until a room is switched on, one room at a time.
+The room switches are the safeguard; the global option remains for observing the whole house.
+Existing installations keep their stored setting.

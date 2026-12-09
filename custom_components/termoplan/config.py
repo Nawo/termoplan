@@ -69,7 +69,7 @@ def _unique(options: dict[str, Any]) -> dict[str, Any]:
 OPTIONS_SCHEMA = probatio.All(
     probatio.Schema(
         {
-            probatio.Optional(CONF_OBSERVATION_ONLY, default=True): cv.boolean,
+            probatio.Optional(CONF_OBSERVATION_ONLY, default=False): cv.boolean,
             probatio.Optional(
                 CONF_EDIT_PERMISSION, default=EditPermission.ALL_USERS.value
             ): probatio.In([p.value for p in EditPermission]),

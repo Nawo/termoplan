@@ -132,7 +132,7 @@ async def test_setup_offers_all_proposed_rooms(hass: HomeAssistant) -> None:
     entry = entry_of(hass)
     assert entry.title == "Termoplan"
     assert [r["key"] for r in entry.options["rooms"]] == ["salon", "sypialnia"]
-    assert entry.options["observation_only"] is True
+    assert entry.options["observation_only"] is False
     assert entry.state is config_entries.ConfigEntryState.LOADED
     assert hass.states.get("sensor.salon_planned_temperature") is not None
 

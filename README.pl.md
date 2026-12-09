@@ -8,7 +8,7 @@
 Tygodniowe harmonogramy ogrzewania dla Home Assistant, ustawiane na wykresie, z podglądem całego
 domu: planu i tego, kiedy ogrzewanie faktycznie działało.
 
-**Stan: beta.** Testowany w jednym domu; przed wersją 1.0 możliwe zmiany. [English version](README.md).
+[English version](README.md).
 
 - Integracja przechowuje harmonogramy i ustawia je na encjach `climate` (głowice termostatyczne,
   podłogówka…). Pomieszczenia ustawia się w interfejsie, z propozycją na podstawie obszarów.
@@ -18,6 +18,18 @@ domu: planu i tego, kiedy ogrzewanie faktycznie działało.
 ![Karta przeglądu: jeden dzień wybranych pomieszczeń, liczby dnia i zdarzenia](docs/images/overview-house.png)
 
 <sub>Zrzuty ekranu pokazują polski interfejs; karty mówią językiem Home Assistant.</sub>
+
+## Instalacja
+[![Otwórz to repozytorium w Marketplace swojego Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Nawo&repository=termoplan&category=integration)
+
+Zainstaluj **Termoplan** z Marketplace (HACS) i raz zrestartuj Home Assistant. Karty są częścią
+integracji: nie trzeba dodawać osobnego zasobu pulpitu, a nowa wersja kart działa po odświeżeniu
+przeglądarki.
+
+<!-- ha-marketplace:exclude-start -->
+Jeśli wyszukiwarka Marketplace jeszcze nie zna Termoplanu, dodaj go jako własne repozytorium:
+Marketplace → ⋮ → **Własne repozytoria** → `https://github.com/Nawo/termoplan`, typ **Integracja**.
+<!-- ha-marketplace:exclude-end -->
 
 ## Konfiguracja
 Ustawienia → Urządzenia oraz usługi → **Dodaj integrację** → **Termoplan**. Termoplan proponuje
@@ -31,8 +43,8 @@ Późniejsze zmiany są pod **Konfiguruj** na stronie integracji i działają od
   pierwszego termostatu), wskaźnik grzania (opcjonalnie, dla urządzeń bez `hvac_action`) i kolor.
 - **Dodaj pomieszczenie**, **Usuń pomieszczenia**, **Wykryj nowe z obszarów** (termostaty, które
   nie są jeszcze w żadnym pomieszczeniu).
-- **Ustawienia ogólne**: tylko obserwacja (domyślnie włączona: Termoplan nic nie wysyła do
-  urządzeń), kto może edytować harmonogramy (wszyscy albo administratorzy) i opcjonalny czujnik
+- **Ustawienia ogólne**: tylko obserwacja (domyślnie wyłączona; gdy włączona, Termoplan nic nie
+  wysyła do urządzeń), kto może edytować harmonogramy (wszyscy albo administratorzy) i opcjonalny czujnik
   temperatury zewnętrznej.
 
 Harmonogramy edytuje się w kartach i zapisuje w Home Assistant. Usunięte pomieszczenie zachowuje
@@ -46,7 +58,8 @@ potwierdzało nastawy.
 
 ## Sterowanie
 Termoplan ustawia termostaty pomieszczenia tylko wtedy, gdy **Tylko obserwuj** jest wyłączone
-(Konfiguruj → Ustawienia ogólne) **i** przełącznik **Sterowanie** pomieszczenia jest włączony.
+(Konfiguruj → Ustawienia ogólne; domyślnie wyłączone) **i** przełącznik **Sterowanie**
+pomieszczenia jest włączony (w nowym pomieszczeniu jest wyłączony).
 Zacznij od jednego pomieszczenia i przez kilka dni obserwuj jego zdarzenia, zanim włączysz
 następne.
 

@@ -26,7 +26,7 @@ async def test_info_describes_rooms_and_permissions(
     assert result["api_version"] == API_VERSION
     assert result["version"] == VERSION
     assert result["can_edit"] is True
-    assert result["observation_only"] is True
+    assert result["observation_only"] is False
     assert result["time_zone"] == "Europe/Warsaw"
     assert result["rooms"][0] == {
         "key": "salon",

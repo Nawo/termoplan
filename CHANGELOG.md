@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-09
+First stable release, submitted to the Home Assistant Marketplace (HACS default catalog).
+
+### Changed
+- "Observe only" is off by default for new installations. Every room's **Control** switch still
+  starts off, so nothing is sent to devices until a room is switched on. Existing installations
+  keep their setting.
+
+### Added
+- README: an installation section with a Marketplace button.
+
 ## [0.2.0b5] - 2026-12-09
 Help in a popup, a new logo and less text on the cards.
 
