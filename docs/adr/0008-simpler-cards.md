@@ -8,8 +8,9 @@ explanation was on screen at once, which made them easy to get lost in, above al
 
 ## Decisions
 1. **Help behind "?".** The editor's instructions and the overview's note about what a day shows
-   and its pointer hint are shown only after pressing a round "?" button (`ui/popups.ts`). The
-   help remembers nothing.
+   and its pointer hint open in a modal dialog from a round "?" button at the right of the room
+   chips (`ui/popups.ts`); the help remembers nothing. At first the help unfolded inside the card
+   and pushed its content down; the maintainer preferred a popup.
 2. **Copying a day is a dialog.** It opens a native modal `<dialog>` in the card's shadow root:
    focus handling and Esc come from the browser, a click on the backdrop closes it, and "Copy"
    stays disabled until a day is chosen (a notice under a modal dialog would not be seen). The
@@ -58,4 +59,8 @@ explanation was on screen at once, which made them easy to get lost in, above al
     room's time-weighted mean setpoint of the day (`core/history.ts: stackOrder`): the lowest at
     the bottom, the warmest on top and drawn last, so lines that meet cross as little as possible.
     A tooltip opened by a touch stays until it or anything outside the chart is tapped.
-
+13. **No headings of their own.** The overview no longer shows "Heating" above its chips; like the
+    editor, a card shows a title only when `title` is set (Home Assistant's card header). The
+    editor names the chosen day in the week box's heading ("Week (Sunday)", "Week (Monday,
+    today)") instead of above the chart, and its save status sits next to "?". The legend calls
+    the glow just "heating".

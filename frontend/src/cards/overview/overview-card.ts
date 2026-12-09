@@ -37,7 +37,7 @@ import { storeFor, type TermoplanStore } from "../../data/store";
 import { fill, type Strings, stringsFor } from "../../i18n";
 import "../../ui/house-chart";
 import type { HouseRow } from "../../ui/house-chart";
-import { helpButton, helpPanel, popupStyles } from "../../ui/popups";
+import { helpButton, helpDialog, openDialog, popupStyles } from "../../ui/popups";
 import { controls, roomControls, tokens } from "../../ui/styles";
 import { nowIn, roomChip, versionNotice, visibleRooms } from "../shared";
 import { OVERVIEW_TYPE, type OverviewConfig, parseOverviewConfig } from "./config";
@@ -71,7 +71,6 @@ interface Wanted {
 export class OverviewCard extends LitElement {
   @state() private config: OverviewConfig | undefined;
   @state() private dayOffset = 0;
-  @state() private helpOpen = false;
   /** Rooms drawn on the chart; null until the user changes the configured choice. */
   @state() private chosen: ReadonlySet<string> | null = null;
   @state() private allEvents = false;
@@ -204,30 +203,18 @@ export class OverviewCard extends LitElement {
     }
     const strings = stringsFor(hass.locale.language);
     const state = this.#store?.state;
-    const head = html`<div class="card-head">
-      <h2>${config.title ?? strings.overview.title}</h2>
-      ${helpButton(this.helpOpen, strings.overview.help, () => {
-        this.helpOpen = !this.helpOpen;
-      })}
-    </div>`;
     if (state === undefined || state.status === "loading") {
-      return this.#frame(
-        html`${head}
-          <div class="loading" aria-busy="true"></div>`,
-      );
+      return this.#frame(config, html`<div class="loading" aria-busy="true"></div>`);
     }
     if (state.status === "error") {
       return this.#frame(
-        html`${head}
-          <div class="notice error">${strings.errors[state.error]}</div>`,
+        config,
+        html`<div class="notice error">${strings.errors[state.error]}</div>`,
       );
     }
     const rooms = visibleRooms(state.info, config.rooms);
     if (rooms.length === 0) {
-      return this.#frame(
-        html`${head}
-          <div class="notice warn">${strings.errors.no_rooms}</div>`,
-      );
+      return this.#frame(config, html`<div class="notice warn">${strings.errors.no_rooms}</div>`);
     }
     const context: Context = {
       config,
@@ -243,7 +230,8 @@ export class OverviewCard extends LitElement {
     const wanted = this.#wanted(state.info, rooms, state.rooms);
     const loaded = this.#loaded.get(wanted.key) ?? this.#latest(wanted.day);
     return this.#frame(
-      html`${head} ${versionNotice(state.info, strings)} ${this.#day(context, loaded)}`,
+      config,
+      html`${versionNotice(state.info, strings)} ${this.#day(context, loaded)}`,
     );
   }
 
@@ -252,8 +240,8 @@ export class OverviewCard extends LitElement {
     return [...this.#loaded.entries()].reverse().find(([key]) => key.startsWith(`${day}|`))?.[1];
   }
 
-  #frame(content: TemplateResult): TemplateResult {
-    return html`<ha-card
+  #frame(config: OverviewConfig, content: TemplateResult): TemplateResult {
+    return html`<ha-card .header=${config.title}
       ><div class="wrap"><div class="card-in">${content}</div></div></ha-card
     >`;
   }
@@ -309,24 +297,22 @@ export class OverviewCard extends LitElement {
           : fill(s.note_past, { day: longDay, date: dateText });
 
     return html`
-      ${helpPanel(
-        this.helpOpen,
-        html`<p>${note}</p>
-          <p>
-            <span class="fine">${s.hint_fine}</span><span class="touch">${s.hint_touch}</span>
-          </p>`,
-      )}
-      <div class="roomlist" role="group" aria-label=${s.rooms_label}>
-        ${c.rooms.map((room) =>
-          roomChip(c.hass, c.info, c.strings, room, {
-            mode: "toggle",
-            selected: shownKeys.has(room.key),
-            title: fill(s.toggle_room, { room: room.name }),
-            onClick: () => {
-              this.#toggle(room.key, c.rooms);
-            },
-          }),
-        )}
+      <div class="topline">
+        <div class="roomlist" role="group" aria-label=${s.rooms_label}>
+          ${c.rooms.map((room) =>
+            roomChip(c.hass, c.info, c.strings, room, {
+              mode: "toggle",
+              selected: shownKeys.has(room.key),
+              title: fill(s.toggle_room, { room: room.name }),
+              onClick: () => {
+                this.#toggle(room.key, c.rooms);
+              },
+            }),
+          )}
+        </div>
+        ${helpButton(c.strings.common.help, () => {
+          openDialog(this.renderRoot, "dialog.help");
+        })}
       </div>
       ${
         history === null
@@ -384,6 +370,14 @@ export class OverviewCard extends LitElement {
               ${c.config.show_events ? this.#events(c, shown, history.rooms, colorOf) : nothing}
             </div>`
       }
+      ${helpDialog(
+        c.strings.common.help,
+        c.strings.common.close,
+        html`<p>${note}</p>
+          <p>
+            <span class="fine">${s.hint_fine}</span><span class="touch">${s.hint_touch}</span>
+          </p>`,
+      )}
     `;
   }
 
@@ -526,17 +520,6 @@ export class OverviewCard extends LitElement {
       .loading {
         min-height: 160px;
       }
-      .card-head {
-        display: flex;
-        gap: 10px 14px;
-        align-items: center;
-        justify-content: space-between;
-      }
-      h2 {
-        font-weight: 500;
-        font-size: 18px;
-        margin: 0;
-      }
       h3 {
         font-size: 14px;
         font-weight: 500;
@@ -597,9 +580,6 @@ export class OverviewCard extends LitElement {
       }
       .chartfoot .seg {
         margin-left: auto;
-      }
-      .help .touch {
-        display: none;
       }
       .below > :only-child {
         grid-column: 1 / -1;
@@ -698,14 +678,6 @@ export class OverviewCard extends LitElement {
         .stats td::before {
           content: attr(data-label) ": ";
           color: var(--tp-muted);
-        }
-      }
-      @media (pointer: coarse) {
-        .help .touch {
-          display: inline;
-        }
-        .help .fine {
-          display: none;
         }
       }
     `,

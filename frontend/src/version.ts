@@ -1,5 +1,5 @@
 /** Version of the card bundle; kept equal to the integration version by a CI check. */
-export const CARDS_VERSION = "0.2.0b4";
+export const CARDS_VERSION = "0.2.0b5";
 
 /**
  * Version of the WebSocket contract between the cards and the integration. Bump it on any

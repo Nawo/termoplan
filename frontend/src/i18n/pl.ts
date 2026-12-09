@@ -23,10 +23,13 @@ export const pl: Strings = {
       "Kopiuj plan z niedzieli na:",
     ),
   },
+  common: {
+    help: "Pomoc",
+    close: "Zamknij",
+  },
   editor: {
     rooms_label: "Pomieszczenie",
-    today: "{day} (dziś)",
-    help: "Pomoc",
+    today: "{day}, dziś",
     copy_open: "Kopiuj na inne dni…",
     cancel: "Anuluj",
     hint_fine:
@@ -44,7 +47,7 @@ export const pl: Strings = {
     lower: "Obniż o {step}",
     raise: "Podnieś o {step}",
     remove: "Usuń punkt",
-    week_title: "Tydzień",
+    week_title: "Tydzień ({day})",
     week_hint: "Kliknij dzień w sekcji „Tydzień”, aby go edytować.",
     week_label: "Plan tygodnia",
     edit_day: "Edytuj: {day}",
@@ -85,18 +88,16 @@ export const pl: Strings = {
     observation: "Tryb obserwacji: Termoplan nie zmienia ustawień urządzeń.",
   },
   overview: {
-    title: "Ogrzewanie",
     day_label: "Dzień",
     today: "dziś",
     tomorrow: "jutro",
-    help: "Pomoc",
     chart_label: "Zadane, temperatury i grzanie pokazanych pomieszczeń",
     now: "teraz",
     note_past: "{day} {date}: wszystko z historii.",
     note_today: "Dziś: do linii „teraz” historia, dalej plan.",
     note_tomorrow: "Jutro ({day} {date}): sam plan.",
     legend_manual: "ręczna zmiana",
-    legend_glow: "tło w kolorze pomieszczenia: grzanie",
+    legend_glow: "grzanie",
     hint_fine:
       "Kliknij pomieszczenie nad wykresem, aby je pokazać lub ukryć. Najedź na wykres, aby zobaczyć wartości w danej minucie.",
     hint_touch:

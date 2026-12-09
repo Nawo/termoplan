@@ -25,10 +25,13 @@ export const en = {
       "Copy Sunday's plan to:",
     ),
   },
+  common: {
+    help: "Help",
+    close: "Close",
+  },
   editor: {
     rooms_label: "Room",
-    today: "{day} (today)",
-    help: "Help",
+    today: "{day}, today",
     copy_open: "Copy to other days…",
     cancel: "Cancel",
     hint_fine:
@@ -46,7 +49,7 @@ export const en = {
     lower: "Lower by {step}",
     raise: "Raise by {step}",
     remove: "Remove point",
-    week_title: "Week",
+    week_title: "Week ({day})",
     week_hint: "Click a day in the Week section to edit it.",
     week_label: "Week plan",
     edit_day: "Edit {day}",
@@ -87,18 +90,16 @@ export const en = {
     observation: "Observation mode: Termoplan does not change device settings.",
   },
   overview: {
-    title: "Heating",
     day_label: "Day",
     today: "today",
     tomorrow: "tomorrow",
-    help: "Help",
     chart_label: "Setpoints, temperatures and heating of the shown rooms",
     now: "now",
     note_past: "{day} {date}: everything from history.",
     note_today: "Today: history until “now”, then the plan.",
     note_tomorrow: "Tomorrow ({day} {date}): the plan only.",
     legend_manual: "set by hand",
-    legend_glow: "room-coloured background: heating",
+    legend_glow: "heating",
     hint_fine:
       "Click a room above the chart to show or hide it. Point at the chart to see the values at that minute.",
     hint_touch:

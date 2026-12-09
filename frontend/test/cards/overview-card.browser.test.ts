@@ -194,10 +194,30 @@ describe("the day", () => {
       rooms: ["salon", "biuro"],
       measured_points: 300,
     });
-    expect(root.querySelector(".help")).toBeNull();
-    root.querySelector<HTMLButtonElement>(".card-head .help-btn")?.click();
+    // No heading of its own: the card shows a title only when one is configured.
+    expect((root.querySelector("ha-card") as { header?: string } | null)?.header).toBeUndefined();
+    expect(root.querySelector("h2")).toBeNull();
+    const help = must(root.querySelector<HTMLDialogElement>("dialog.help"));
+    expect(help.open).toBe(false);
+    root.querySelector<HTMLButtonElement>(".topline .help-btn")?.click();
     await settle(card);
-    expect(root.querySelector(".help")?.textContent).toContain("Dziś");
+    expect(help.open).toBe(true);
+    expect(help.textContent).toContain("Dziś");
+    help.querySelector<HTMLButtonElement>(".btn.primary")?.click();
+    expect(help.open).toBe(false);
+  });
+
+  it("shows a configured title as the card's header and closes the help from its backdrop", async () => {
+    const { root } = await mount({ config: { title: "Ogrzewanie" } });
+    expect((root.querySelector("ha-card") as { header?: string } | null)?.header).toBe(
+      "Ogrzewanie",
+    );
+    const help = must(root.querySelector<HTMLDialogElement>("dialog.help"));
+    root.querySelector<HTMLButtonElement>(".topline .help-btn")?.click();
+    help.querySelector("p")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(help.open).toBe(true);
+    help.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(help.open).toBe(false);
   });
 
   it("draws the setpoint until now, the plan afterwards and heating as a shared glow", async () => {
@@ -217,12 +237,7 @@ describe("the day", () => {
     const legend = [...root.querySelectorAll(".chartfoot .legend span")].map((s) =>
       s.textContent.trim(),
     );
-    expect(legend).toEqual([
-      "zadana",
-      "ręczna zmiana",
-      "zmierzona",
-      "tło w kolorze pomieszczenia: grzanie",
-    ]);
+    expect(legend).toEqual(["zadana", "ręczna zmiana", "zmierzona", "grzanie"]);
     expect(chart.querySelectorAll("path.setpoint")).toHaveLength(2);
     expect(chart.querySelectorAll("path.measured")).toHaveLength(2);
   });
@@ -235,9 +250,9 @@ describe("the day", () => {
 
     const last = must(requests.at(-1));
     expect(Date.parse(String(last["end"])) - Date.parse(String(last["start"]))).toBe(23 * H);
-    root.querySelector<HTMLButtonElement>(".card-head .help-btn")?.click();
+    root.querySelector<HTMLButtonElement>(".topline .help-btn")?.click();
     await settle(card);
-    expect(root.querySelector(".help p")?.textContent).toBe(
+    expect(root.querySelector("dialog.help p")?.textContent).toBe(
       "niedziela 28.03: wszystko z historii.",
     );
   });
@@ -467,9 +482,9 @@ describe("edge cases", () => {
   it("explains tomorrow in the help", async () => {
     const { card, root } = await mount();
     [...root.querySelectorAll<HTMLButtonElement>(".days button")].at(-1)?.click();
-    root.querySelector<HTMLButtonElement>(".card-head .help-btn")?.click();
+    root.querySelector<HTMLButtonElement>(".topline .help-btn")?.click();
     await settle(card);
-    expect(root.querySelector(".help p")?.textContent).toBe("Jutro (wtorek 5.01): sam plan.");
+    expect(root.querySelector("dialog.help p")?.textContent).toBe("Jutro (wtorek 5.01): sam plan.");
   });
 
   it("shows a hidden room again from its chip", async () => {

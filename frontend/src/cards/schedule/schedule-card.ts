@@ -42,7 +42,7 @@ import { storeFor, type TermoplanStore } from "../../data/store";
 import { fill, type Strings, stringsFor } from "../../i18n";
 import "../../ui/day-chart";
 import type { DayChart, MoveDetail, NudgeDetail } from "../../ui/day-chart";
-import { closeOnBackdrop, helpButton, helpPanel, openDialog, popupStyles } from "../../ui/popups";
+import { closeOnBackdrop, helpButton, helpDialog, openDialog, popupStyles } from "../../ui/popups";
 import { controls, roomControls, tokens } from "../../ui/styles";
 import "../../ui/week-strip";
 import { API_VERSION } from "../../version";
@@ -60,7 +60,6 @@ export class ScheduleCard extends LitElement {
   @state() private day: Weekday | null = null;
   @state() private selected: number | null = null;
   @state() private copyTargets: ReadonlySet<Weekday> = new Set();
-  @state() private helpOpen = false;
   /** The day being dragged and the value range frozen at drag start. */
   @state() private drag: { day: Day; range: ValueRange } | null = null;
   @state() private now = Date.now();
@@ -238,22 +237,17 @@ export class ScheduleCard extends LitElement {
     const dayName = strings.days.long[day];
 
     return html`
-      ${versionNotice(info, strings)} ${this.#roomList(hass, info, rooms, room, strings)}
+      ${versionNotice(info, strings)}
+      <div class="topline">
+        ${this.#roomList(hass, info, rooms, room, strings)}
+        <span class="save" role="status">${this.#saveStatus(session, strings)}</span>
+        ${helpButton(strings.common.help, () => {
+          openDialog(this.renderRoot, "dialog.help");
+        })}
+      </div>
       ${info.observation_only ? html`<div class="sub obs">${strings.editor.observation}</div>` : nothing}
       ${!info.can_edit ? html`<div class="notice">${strings.editor.read_only}</div>` : nothing}
       ${this.#conflictNotice(session, strings)}
-      <div class="dayline">
-        <h3>${day === now.day ? fill(strings.editor.today, { day: dayName }) : dayName}</h3>
-        <span class="save" role="status">${this.#saveStatus(session, strings)}</span>
-        ${helpButton(this.helpOpen, strings.editor.help, () => {
-          this.helpOpen = !this.helpOpen;
-        })}
-      </div>
-      ${helpPanel(
-        this.helpOpen,
-        html`${readonly ? nothing : html`<p><span class="fine">${strings.editor.hint_fine}</span><span class="touch">${strings.editor.hint_touch}</span></p>`}
-          <p>${strings.editor.week_hint}</p>`,
-      )}
       ${
         week === null
           ? this.#noPlan(hass, strings, room, session, limits, readonly)
@@ -271,6 +265,12 @@ export class ScheduleCard extends LitElement {
               session,
             )
       }
+      ${helpDialog(
+        strings.common.help,
+        strings.common.close,
+        html`${readonly ? nothing : html`<p><span class="fine">${strings.editor.hint_fine}</span><span class="touch">${strings.editor.hint_touch}</span></p>`}
+          <p>${strings.editor.week_hint}</p>`,
+      )}
     `;
   }
 
@@ -360,7 +360,11 @@ export class ScheduleCard extends LitElement {
         ${this.#pointList(strings, shown, limits, readonly, locale, apply)}
         <div class="box b-week">
           <div class="box-head">
-            <h3>${strings.editor.week_title}</h3>
+            <h3>
+              ${fill(strings.editor.week_title, {
+                day: day === now.day ? fill(strings.editor.today, { day: dayName }) : dayName,
+              })}
+            </h3>
             ${
               readonly
                 ? nothing
@@ -753,32 +757,21 @@ export class ScheduleCard extends LitElement {
       .obs {
         margin-top: -8px;
       }
-      .dayline {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 4px 10px;
-        margin-bottom: -6px;
-      }
-      .dayline h3 {
-        font-size: 16px;
-      }
-      .dayline h3::first-letter {
-        text-transform: uppercase;
-      }
       .save {
-        margin-left: auto;
+        /* A long error wraps instead of squeezing the room chips. */
+        flex: 0 1 auto;
+        max-width: 45%;
+        padding-top: 7px;
+        text-align: right;
         font-size: 12.5px;
         color: var(--tp-muted);
       }
+      /* Kept in the page for screen readers, but without a gap while there is nothing to say. */
+      .save:empty {
+        display: none;
+      }
       .save .err {
         color: var(--error-color, #db4437);
-      }
-      .dayline .help-btn {
-        align-self: center;
-      }
-      .help .touch {
-        display: none;
       }
       .bottom {
         display: grid;
@@ -867,12 +860,6 @@ export class ScheduleCard extends LitElement {
         }
       }
       @media (pointer: coarse) {
-        .help .touch {
-          display: inline;
-        }
-        .help .fine {
-          display: none;
-        }
         .ib {
           width: 38px;
           height: 38px;

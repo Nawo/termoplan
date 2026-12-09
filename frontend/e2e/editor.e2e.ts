@@ -100,7 +100,7 @@ test("two browsers changing the same day get a conflict, not a silent overwrite"
   await lower(second).click();
   await waitForSaved(first);
 
-  const notice = second.locator("termoplan-schedule-card .notice.warn");
+  const notice = second.locator("termoplan-schedule-card .notice.warn[role=alert]");
   await expect(notice).toContainText(NAMES[today()] ?? "");
   await notice.getByRole("button", { name: "Zostaw moją" }).click();
   await waitForSaved(second);

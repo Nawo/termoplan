@@ -1,29 +1,40 @@
 /**
- * Ways to keep the cards short: help behind a "?" button and rarely used tools in a dialog
- * (ADR 0008).
+ * Ways to keep the cards short: help and rarely used tools in dialogs (ADR 0008).
  */
 
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, type TemplateResult } from "lit";
 
-const HELP_ID = "help";
-
-/** A round "?" button; the card keeps whether the help is open. */
-export function helpButton(open: boolean, label: string, toggle: () => void): TemplateResult {
+/** A round "?" button; it opens the card's help dialog (`helpDialog`). */
+export function helpButton(label: string, open: () => void): TemplateResult {
   return html`<button
     class="help-btn"
-    aria-expanded=${open ? "true" : "false"}
-    aria-controls=${HELP_ID}
+    aria-haspopup="dialog"
     aria-label=${label}
     title=${label}
-    @click=${toggle}
+    @click=${open}
   >
     ?
   </button>`;
 }
 
-/** The help text, shown under the row of its button while open. */
-export function helpPanel(open: boolean, content: unknown): TemplateResult | typeof nothing {
-  return open ? html`<div class="help" id=${HELP_ID} role="note">${content}</div>` : nothing;
+/** The card's help: a modal dialog with the texts and a button to close it. */
+export function helpDialog(title: string, close: string, content: unknown): TemplateResult {
+  return html`<dialog class="tp help" aria-labelledby="help-title" @click=${closeOnBackdrop}>
+    <div class="dlg">
+      <h3 id="help-title">${title}</h3>
+      <div class="help-text">${content}</div>
+      <div class="actions">
+        <button
+          class="btn primary"
+          @click=${(event: Event) => {
+            (event.currentTarget as HTMLElement).closest("dialog")?.close();
+          }}
+        >
+          ${close}
+        </button>
+      </div>
+    </div>
+  </dialog>`;
 }
 
 /** Opens a native modal dialog of the card's shadow root. */
@@ -56,23 +67,29 @@ export const popupStyles = css`
     line-height: 1;
     cursor: pointer;
   }
-  .help-btn:hover,
-  .help-btn[aria-expanded="true"] {
+  .help-btn:hover {
     color: var(--tp-ink);
     border-color: var(--tp-muted);
   }
-  .help {
+  .help-text {
     display: grid;
-    gap: 6px;
-    padding: 10px 12px;
-    border-radius: var(--tp-radius);
-    background: var(--tp-surface-2);
+    gap: 8px;
     color: var(--tp-muted);
-    font-size: 12.5px;
-    max-width: 70ch;
+    font-size: 13.5px;
   }
-  .help p {
+  .help-text p {
     margin: 0;
+  }
+  .help-text .touch {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .help-text .touch {
+      display: inline;
+    }
+    .help-text .fine {
+      display: none;
+    }
   }
   dialog.tp {
     width: min(440px, calc(100vw - 32px));

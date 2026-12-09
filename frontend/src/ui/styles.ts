@@ -186,6 +186,19 @@ export const controls = css`
 
 /** The room chips, shared by both cards. */
 export const roomControls = css`
+  /* The chips with the card's tools at the right; aligned with the first row of chips. */
+  .topline {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px 10px;
+  }
+  .topline .roomlist {
+    flex: 1;
+    min-width: 0;
+  }
+  .topline .help-btn {
+    margin-top: 2px;
+  }
   .roomlist {
     display: flex;
     flex-wrap: wrap;

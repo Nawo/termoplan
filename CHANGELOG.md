@@ -6,9 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0b5] - 2026-12-09
+Help in a popup, a new logo and less text on the cards.
+
 ### Changed
 - New icon and logo: three rooms' plans as stacked stepped lines in orange, blue and teal, on no
   background.
+- The "?" buttons open the help in a popup instead of unfolding it in the card.
+- The overview has no "Heating" heading; set `title` to show one. Its legend says just "heating".
+- The editor names the chosen day in the week box ("Week (Sunday)") instead of above the chart.
 
 ## [0.2.0b4] - 2026-12-09
 Smaller room chips with a heating glow in both cards; the overview's sections can be hidden.

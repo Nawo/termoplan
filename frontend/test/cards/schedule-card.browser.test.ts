@@ -173,7 +173,10 @@ describe("rendering", () => {
     );
     expect(chips).toEqual(["Salon20,5°, grzeje"]);
     expect(root.querySelector(".status")).toBeNull();
-    expect(root.querySelector(".dayline h3")?.textContent).toBe("poniedziałek (dziś)");
+    // The day is named in the week box, not above the chart.
+    expect(root.querySelector(".b-week h3")?.textContent.trim()).toBe(
+      "Tydzień (poniedziałek, dziś)",
+    );
     expect(chart(root).querySelectorAll(".pt")).toHaveLength(3);
     expect(chart(root).querySelector(".now-t")?.textContent).toBe("teraz 05:00");
     expect(root.querySelectorAll(".prow")).toHaveLength(3);
@@ -373,15 +376,20 @@ describe("the point list", () => {
 });
 
 describe("folded parts", () => {
-  it("keeps the help folded until asked", async () => {
-    const { card, root } = await mount();
-    expect(root.querySelector(".help")).toBeNull();
+  it("shows the help in a dialog when asked", async () => {
+    const { root } = await mount();
+    const help = must(root.querySelector<HTMLDialogElement>("dialog.help"));
+    expect(help.open).toBe(false);
 
-    root.querySelector<HTMLButtonElement>(".help-btn")?.click();
-    await settle(card);
+    const button = must(root.querySelector<HTMLButtonElement>(".topline .help-btn"));
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    button.click();
 
-    expect(root.querySelector(".help-btn")?.getAttribute("aria-expanded")).toBe("true");
-    expect(root.querySelector(".help")?.textContent).toContain("Przeciągnij punkt");
+    expect(help.open).toBe(true);
+    expect(help.querySelector("h3")?.textContent).toBe("Pomoc");
+    expect(help.textContent).toContain("Przeciągnij punkt");
+    help.querySelector<HTMLButtonElement>(".btn.primary")?.click();
+    expect(help.open).toBe(false);
   });
 
   it("closes the copy dialog without changes, by its button or the backdrop", async () => {
@@ -412,7 +420,7 @@ describe("week and copying", () => {
       .querySelectorAll<SVGGElement>(".row")[6]
       ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await settle(card);
-    expect(root.querySelector(".dayline h3")?.textContent).toBe("niedziela");
+    expect(root.querySelector(".b-week h3")?.textContent.trim()).toBe("Tydzień (niedziela)");
     const dialog = must(root.querySelector<HTMLDialogElement>("dialog.copy"));
     expect(dialog.open).toBe(false);
     root.querySelector<HTMLButtonElement>(".copy-open")?.click();
@@ -627,6 +635,10 @@ describe("states", () => {
     expect(root.querySelector(".copy-open")).toBeNull();
     expect(root.querySelector(".b-points .box-head .btn")).toBeNull();
     expect(chart(root).querySelector(".pt")?.getAttribute("tabindex")).toBe("-1");
+    // Its help leaves out how to edit and keeps how to read the week.
+    const help = root.querySelector("dialog.help");
+    expect(help?.textContent).not.toContain("Przeciągnij punkt");
+    expect(help?.textContent).toContain("Kliknij dzień w sekcji „Tydzień”");
   });
 
   it("offers to create a plan for a room without one", async () => {
