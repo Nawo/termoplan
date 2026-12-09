@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0b3] - 2026-12-09
+Overview fixes from use on a phone.
+
+### Changed
+- Overview: setpoint lines that meet are stacked by the room's mean setpoint of the day, the lowest
+  at the bottom and the warmest on top, so they cross as little as possible.
+
+### Fixed
+- Overview on touch screens: a tooltip opened by a tap closes when it or anything outside the
+  chart is tapped.
+
 ## [0.2.0b2] - 2026-12-08
 Simpler cards, one overview of the day, and fixes of control found in a review of 0.2.0b1.
 

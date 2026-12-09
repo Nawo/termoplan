@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   heatingBands,
+  meanSetpoint,
+  stackOrder,
   clipIntervals,
   dayBounds,
   heatingMinutes,
@@ -150,6 +152,34 @@ describe("heatingBands", () => {
         }
       }),
     );
+  });
+});
+
+describe("stacking setpoint lines", () => {
+  const segment = (start: number, end: number, tenths: number | null) => ({
+    start,
+    end,
+    tenths,
+    manual: false,
+    planned: false,
+  });
+
+  it("weights setpoints by their duration and skips unknown ones", () => {
+    expect(meanSetpoint([segment(0, 30, 180), segment(30, 40, 220), segment(40, 90, null)])).toBe(
+      190,
+    );
+    expect(meanSetpoint([segment(0, 10, null)])).toBeNull();
+    expect(meanSetpoint([])).toBeNull();
+  });
+
+  it("stacks the lowest mean at the bottom, unknown first, ties in the given order", () => {
+    const rows = [
+      { key: "warm", segments: [segment(0, 10, 220)] },
+      { key: "cool", segments: [segment(0, 10, 180)] },
+      { key: "none", segments: [segment(0, 10, null)] },
+      { key: "cool too", segments: [segment(0, 10, 180)] },
+    ];
+    expect(stackOrder(rows).map((r) => r.key)).toEqual(["none", "cool", "cool too", "warm"]);
   });
 });
 

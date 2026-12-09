@@ -23,6 +23,7 @@ import {
   heatingBands,
   type Interval,
   type Reading,
+  stackOrder,
   stepAt,
   timeTicks,
 } from "../core/history";
@@ -43,6 +44,8 @@ export interface HouseRow {
 }
 
 const NARROW = 520;
+/** Width of a setpoint line, and the gap between lines with the same value. */
+const LINE_WIDTH = 3;
 
 interface Layout {
   readonly width: number;
@@ -66,6 +69,8 @@ export class HouseChart extends LitElement {
 
   @state() private width = 600;
   @state() private pointer: number | null = null;
+  /** The tooltip was opened by a touch; it stays until dismissed. */
+  @state() private touched = false;
   #observer: ResizeObserver | undefined;
 
   static override styles = [
@@ -106,6 +111,11 @@ export class HouseChart extends LitElement {
         fill: var(--tp-now);
         font-size: 11px;
         font-weight: 600;
+      }
+      /* Opened by a touch: tapping the tooltip closes it. */
+      .tip.touch {
+        pointer-events: auto;
+        cursor: pointer;
       }
       .glow {
         opacity: 0.16;
@@ -178,11 +188,14 @@ export class HouseChart extends LitElement {
         this.width = width;
       },
     );
+    // A touch outside the chart closes a tooltip opened by touch.
+    document.addEventListener("pointerdown", this.#onOutside, true);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#observer?.disconnect();
+    document.removeEventListener("pointerdown", this.#onOutside, true);
   }
 
   #layout(): Layout {
@@ -292,12 +305,18 @@ export class HouseChart extends LitElement {
           <text class="ax" x=${labelWidth - 6} y=${y(v) + 4} text-anchor="end">${v / 10}°</text>`,
       )}
       ${this.#axis(x, top, bottom, height, narrow)}
-      ${this.rows.map((row, n) => {
-        const offset = (n - (count - 1) / 2) * 1.4;
-        return svg`<path class="measured" d=${measuredPath(row.measured, Math.min(this.end, this.dataEnd), x, y)}
-            fill="none" style="stroke:${row.color}" stroke-width="1.2" stroke-linejoin="round"></path>
-          <path class="setpoint" d=${linePath(row.segments, x, (v) => y(v) + offset)} fill="none"
-            style="stroke:${row.color}" stroke-width="3" stroke-linejoin="round"></path>
+      ${this.rows.map(
+        (
+          row,
+        ) => svg`<path class="measured" d=${measuredPath(row.measured, Math.min(this.end, this.dataEnd), x, y)}
+            fill="none" style="stroke:${row.color}" stroke-width="1.2" stroke-linejoin="round"></path>`,
+      )}
+      ${stackOrder(this.rows).map((row, rank) => {
+        // Equal setpoints lie next to each other, a line apart: the lowest mean at the bottom,
+        // the highest on top (drawn last).
+        const offset = ((count - 1) / 2 - rank) * LINE_WIDTH;
+        return svg`<path class="setpoint" data-key=${row.key} d=${linePath(row.segments, x, (v) => y(v) + offset)} fill="none"
+            style="stroke:${row.color}" stroke-width=${LINE_WIDTH} stroke-linejoin="round"></path>
           ${row.segments.flatMap((s) =>
             s.manual && s.tenths !== null
               ? [
@@ -334,7 +353,12 @@ export class HouseChart extends LitElement {
     const scale = this.getBoundingClientRect().width / layout.width;
     const left = tooltipLeft(layout.x(at) * scale, 190, this.getBoundingClientRect().width);
     // Not a live region: it follows the pointer, and the tiles and the table carry the values.
-    return html`<div class="tip" style="left:${left}px" aria-hidden="true">
+    return html`<div
+      class="tip ${this.touched ? "touch" : ""}"
+      style="left:${left}px"
+      aria-hidden="true"
+      @pointerdown=${this.#close}
+    >
       <div class="t">${header}</div>
       ${this.rows.map((row) => {
         const segment = row.segments.find((s) => s.start <= at && at < s.end);
@@ -386,7 +410,19 @@ export class HouseChart extends LitElement {
   #onPointerDown = (event: PointerEvent): void => {
     if (event.pointerType !== "mouse") {
       this.pointer = this.#instantAt(event);
+      this.touched = this.pointer !== null;
     }
+  };
+
+  #onOutside = (event: PointerEvent): void => {
+    if (this.pointer !== null && !event.composedPath().includes(this)) {
+      this.#close();
+    }
+  };
+
+  #close = (): void => {
+    this.pointer = null;
+    this.touched = false;
   };
 
   #onLeave = (event: PointerEvent): void => {

@@ -300,6 +300,99 @@ describe("day chart of the overview", () => {
   });
 });
 
+describe("day chart of the overview: stacking and touch", () => {
+  const flat = (tenths: number, until = END) => ({
+    start: START,
+    end: until,
+    tenths,
+    manual: false,
+    planned: false,
+  });
+
+  async function chart(rows: HouseRow[]) {
+    const element = document.createElement("termoplan-house-chart");
+    Object.assign(element, {
+      rows,
+      strings: pl,
+      tz: zone("Europe/Warsaw"),
+      start: START,
+      end: END,
+      now: START + 10 * H,
+      dataEnd: START + 10 * H,
+      locale: "pl",
+    });
+    place(element, 800);
+    await element.updateComplete;
+    await frames();
+    await element.updateComplete;
+    return {
+      element,
+      root: must(element.shadowRoot),
+      svg: must(element.shadowRoot?.querySelector("svg")),
+    };
+  }
+
+  const row = (key: string, segments: HouseRow["segments"]): HouseRow => ({
+    key,
+    name: key,
+    color: "#2196f3",
+    segments,
+    heating: [],
+    measured: [],
+  });
+
+  it("stacks equal setpoints by the day's mean, the warmest on top and drawn last", async () => {
+    // At 00:00 all are at 18 °C; "warm" rises later, so its mean is the highest.
+    const { root } = await chart([
+      row("warm", [flat(180, START + 5 * H), { ...flat(220), start: START + 5 * H }]),
+      row("cool", [flat(180)]),
+      row("mid", [flat(180, START + 5 * H), { ...flat(200), start: START + 5 * H }]),
+    ]);
+    const paths = [...root.querySelectorAll<SVGPathElement>("path.setpoint")];
+    expect(paths.map((p) => p.dataset["key"])).toEqual(["cool", "mid", "warm"]);
+    const startY = (p: SVGPathElement) =>
+      Number(/^M[\d.]+,([\d.]+)/.exec(p.getAttribute("d") ?? "")?.[1]);
+    const [cool, mid, warm] = paths.map(startY);
+    expect(cool).toBeGreaterThan(mid ?? 0);
+    expect(mid).toBeGreaterThan(warm ?? 0);
+  });
+
+  it("closes a tooltip opened by touch when it or anything outside is tapped", async () => {
+    const { element, root, svg } = await chart([row("a", [flat(200)])]);
+    const touch = async () => {
+      const rect = svg.getBoundingClientRect();
+      svg.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + 40,
+          pointerType: "touch",
+          bubbles: true,
+        }),
+      );
+      await element.updateComplete;
+    };
+    await touch();
+    const tip = must(root.querySelector<HTMLElement>(".tip.touch"));
+    tip.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await element.updateComplete;
+    expect(root.querySelector(".tip")).toBeNull();
+
+    await touch();
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await element.updateComplete;
+    expect(root.querySelector(".tip")).toBeNull();
+
+    // With nothing open, a tap elsewhere changes nothing; a tap beside the plot closes it.
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await touch();
+    svg.dispatchEvent(
+      new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true, composed: true }),
+    );
+    await element.updateComplete;
+    expect(root.querySelector(".tip")).toBeNull();
+  });
+});
+
 describe("watchWidth", () => {
   it("applies only new, visible widths", async () => {
     const element = place(document.createElement("div"), 300);

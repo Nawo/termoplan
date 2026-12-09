@@ -89,6 +89,37 @@ export function houseSegments(
   return segments;
 }
 
+/** The time-weighted mean of the known setpoints; null when none is known. */
+export function meanSetpoint(segments: readonly DisplaySegment[]): number | null {
+  let weighted = 0;
+  let duration = 0;
+  for (const segment of segments) {
+    if (segment.tenths !== null) {
+      weighted += segment.tenths * (segment.end - segment.start);
+      duration += segment.end - segment.start;
+    }
+  }
+  return duration > 0 ? weighted / duration : null;
+}
+
+/**
+ * Rows in the order their setpoint lines are stacked, bottom first: the lowest mean setpoint at
+ * the bottom and the highest on top, so lines that meet cross each other as little as possible.
+ * Rows without a known setpoint come first; ties keep the given order.
+ */
+export function stackOrder<T extends { readonly segments: readonly DisplaySegment[] }>(
+  rows: readonly T[],
+): T[] {
+  return rows
+    .map((row, index) => ({
+      row,
+      index,
+      mean: meanSetpoint(row.segments) ?? Number.NEGATIVE_INFINITY,
+    }))
+    .sort((a, b) => (a.mean === b.mean ? a.index - b.index : a.mean - b.mean))
+    .map(({ row }) => row);
+}
+
 /** The parts of intervals inside [start, end). */
 export function clipIntervals(
   intervals: readonly Interval[],

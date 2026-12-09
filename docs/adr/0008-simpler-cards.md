@@ -48,3 +48,8 @@ explanation was on screen at once, which made them easy to get lost in, above al
     when a revision changes it. The setpoint line ends at the server's "now", like the
     measurements.
 11. **The whole frontend is held to full coverage**, components included, like the Python code.
+12. **Stacked setpoint lines.** Lines with the same value lie a line's width apart, ordered by the
+    room's time-weighted mean setpoint of the day (`core/history.ts: stackOrder`): the lowest at
+    the bottom, the warmest on top and drawn last, so lines that meet cross as little as possible.
+    A tooltip opened by a touch stays until it or anything outside the chart is tapped.
+

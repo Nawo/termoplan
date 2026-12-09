@@ -12,7 +12,7 @@ Returns the configuration and the caller's permissions.
 ```json
 {
   "api_version": 1,
-  "version": "0.2.0b2",
+  "version": "0.2.0b3",
   "observation_only": true,
   "edit_permission": "all_users",
   "can_edit": true,
