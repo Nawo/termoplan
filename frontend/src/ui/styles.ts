@@ -184,7 +184,7 @@ export const controls = css`
   }
 `;
 
-/** The room buttons and the heating pill, shared by both cards. */
+/** The room chips, shared by both cards. */
 export const roomControls = css`
   .roomlist {
     display: flex;
@@ -192,6 +192,8 @@ export const roomControls = css`
     gap: 6px;
   }
   .rbtn {
+    position: relative;
+    max-width: 100%;
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -203,13 +205,29 @@ export const roomControls = css`
     font-size: 13px;
     font-weight: 500;
   }
+  .rbtn .rn {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .rbtn:hover {
     border-color: var(--tp-muted);
   }
-  .rbtn[aria-checked="true"] {
+  .rbtn[aria-checked="true"],
+  .rbtn[aria-pressed="true"] {
     border-color: var(--rc);
     box-shadow: inset 0 0 0 1.5px var(--rc);
     font-weight: 600;
+  }
+  /* A room off the overview's chart: a hollow dot, full contrast (and its glow) kept. */
+  .rbtn[aria-pressed="false"] .dot {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--rc);
+  }
+  /* Heating: the chip fills with a glow in the room's colour. */
+  .rbtn.heating {
+    background: color-mix(in srgb, var(--rc) 22%, var(--tp-surface));
   }
   .rbtn .tv {
     font-size: 12px;
@@ -223,20 +241,6 @@ export const roomControls = css`
     background: var(--rc);
     flex: none;
     display: inline-block;
-  }
-  .pill {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 2px 7px;
-    border-radius: 99px;
-    white-space: nowrap;
-    background: var(--tp-surface);
-    color: var(--tp-muted);
-    align-self: center;
-  }
-  .pill.on {
-    background: color-mix(in srgb, var(--tp-heat) 14%, transparent);
-    color: var(--tp-heat);
   }
   @media (pointer: coarse) {
     .rbtn {

@@ -15,15 +15,6 @@ export const en = {
   days: {
     short: week("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
     long: week("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
-    on: week(
-      "on Monday",
-      "on Tuesday",
-      "on Wednesday",
-      "on Thursday",
-      "on Friday",
-      "on Saturday",
-      "on Sunday",
-    ),
     copy_from: week(
       "Copy Monday's plan to:",
       "Copy Tuesday's plan to:",
@@ -33,11 +24,6 @@ export const en = {
       "Copy Saturday's plan to:",
       "Copy Sunday's plan to:",
     ),
-  },
-  status: {
-    today_at: "at {time}",
-    tomorrow_at: "tomorrow at {time}",
-    weekday_at: "{day} at {time}",
   },
   editor: {
     rooms_label: "Room",
@@ -114,11 +100,9 @@ export const en = {
     legend_manual: "set by hand",
     legend_glow: "room-coloured background: heating",
     hint_fine:
-      "Click a tile to show or hide its room on the chart. Point at the chart to see the values at that minute.",
+      "Click a room above the chart to show or hide it. Point at the chart to see the values at that minute.",
     hint_touch:
-      "Tap a tile to show or hide its room on the chart. Touch the chart to see the values at that moment.",
-    target: "target {value}",
-    then: "{value} {when}",
+      "Tap a room above the chart to show or hide it. Touch the chart to see the values at that moment.",
     tip_plan: "plan",
     tip_manual: "manually",
     heating_on: "heating",
@@ -152,6 +136,7 @@ export const en = {
     loading: "Loading history…",
     recorder_unavailable: "History needs the recorder integration.",
     history_failed: "Could not load the history.",
+    rooms_label: "Rooms on the chart",
     toggle_room: "{room} on the chart",
     stats_title: "The day in numbers",
     show_more: "Show all ({count})",
@@ -176,6 +161,8 @@ export const en = {
     snap_minutes: "Drag step (minutes)",
     temp_step: "Temperature step (°C)",
     chart_rooms: "Rooms on the chart at first (all if none are selected)",
+    show_stats: "Show the day in numbers",
+    show_events: "Show events",
   },
 };
 

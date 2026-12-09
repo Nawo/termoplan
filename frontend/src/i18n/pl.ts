@@ -13,15 +13,6 @@ export const pl: Strings = {
   days: {
     short: week("Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"),
     long: week("poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"),
-    on: week(
-      "w poniedziałek",
-      "we wtorek",
-      "w środę",
-      "w czwartek",
-      "w piątek",
-      "w sobotę",
-      "w niedzielę",
-    ),
     copy_from: week(
       "Kopiuj plan z poniedziałku na:",
       "Kopiuj plan z wtorku na:",
@@ -31,11 +22,6 @@ export const pl: Strings = {
       "Kopiuj plan z soboty na:",
       "Kopiuj plan z niedzieli na:",
     ),
-  },
-  status: {
-    today_at: "o {time}",
-    tomorrow_at: "jutro o {time}",
-    weekday_at: "{day} o {time}",
   },
   editor: {
     rooms_label: "Pomieszczenie",
@@ -112,11 +98,9 @@ export const pl: Strings = {
     legend_manual: "ręczna zmiana",
     legend_glow: "tło w kolorze pomieszczenia: grzanie",
     hint_fine:
-      "Kliknij kafelek, aby pokazać lub ukryć pomieszczenie na wykresie. Najedź na wykres, aby zobaczyć wartości w danej minucie.",
+      "Kliknij pomieszczenie nad wykresem, aby je pokazać lub ukryć. Najedź na wykres, aby zobaczyć wartości w danej minucie.",
     hint_touch:
-      "Dotknij kafelka, aby pokazać lub ukryć pomieszczenie na wykresie. Dotknij wykresu, aby zobaczyć wartości w tej chwili.",
-    target: "cel {value}",
-    then: "{value} {when}",
+      "Dotknij pomieszczenia nad wykresem, aby je pokazać lub ukryć. Dotknij wykresu, aby zobaczyć wartości w tej chwili.",
     tip_plan: "plan",
     tip_manual: "ręcznie",
     heating_on: "grzeje",
@@ -150,6 +134,7 @@ export const pl: Strings = {
     loading: "Wczytywanie historii…",
     recorder_unavailable: "Historia wymaga integracji recorder.",
     history_failed: "Nie udało się wczytać historii.",
+    rooms_label: "Pomieszczenia na wykresie",
     toggle_room: "{room} na wykresie",
     stats_title: "Dzień w liczbach",
     show_more: "Pokaż wszystkie ({count})",
@@ -175,5 +160,7 @@ export const pl: Strings = {
     snap_minutes: "Krok przeciągania (minuty)",
     temp_step: "Krok temperatury (°C)",
     chart_rooms: "Pomieszczenia na wykresie na start (wszystkie, jeśli żadne nie jest zaznaczone)",
+    show_stats: "Pokaż „Dzień w liczbach”",
+    show_events: "Pokaż zdarzenia",
   },
 };

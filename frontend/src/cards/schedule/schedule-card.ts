@@ -27,7 +27,6 @@ import {
 import {
   formatNumber,
   formatStep,
-  formatTenths,
   parseDecimal,
   parseTimeInput,
   timeInputValue,
@@ -47,14 +46,7 @@ import { closeOnBackdrop, helpButton, helpPanel, openDialog, popupStyles } from 
 import { controls, roomControls, tokens } from "../../ui/styles";
 import "../../ui/week-strip";
 import { API_VERSION } from "../../version";
-import {
-  currentSetpoint,
-  measuredTenths,
-  type Now,
-  nowIn,
-  visibleRooms,
-  versionNotice,
-} from "../shared";
+import { currentSetpoint, type Now, nowIn, roomChip, versionNotice, visibleRooms } from "../shared";
 import { CARD_TYPE, parseConfig, type ScheduleCardConfig } from "./config";
 import { define } from "../../ui/define";
 
@@ -246,7 +238,7 @@ export class ScheduleCard extends LitElement {
     const dayName = strings.days.long[day];
 
     return html`
-      ${versionNotice(info, strings)} ${this.#roomList(hass, info, rooms, room, strings, locale)}
+      ${versionNotice(info, strings)} ${this.#roomList(hass, info, rooms, room, strings)}
       ${info.observation_only ? html`<div class="sub obs">${strings.editor.observation}</div>` : nothing}
       ${!info.can_edit ? html`<div class="notice">${strings.editor.read_only}</div>` : nothing}
       ${this.#conflictNotice(session, strings)}
@@ -606,27 +598,20 @@ export class ScheduleCard extends LitElement {
     rooms: readonly RoomInfo[],
     current: RoomInfo,
     strings: Strings,
-    locale: string,
   ) {
     return html`<div class="roomlist" role="radiogroup" aria-label=${strings.editor.rooms_label}>
-      ${rooms.map((room) => {
-        const measured = measuredTenths(hass, room);
-        return html`<button
-          class="rbtn"
-          role="radio"
-          aria-checked=${room.key === current.key ? "true" : "false"}
-          style=${styleMap({ "--rc": roomColor(room.color, info.rooms.indexOf(room)) })}
-          @click=${() => {
+      ${rooms.map((room) =>
+        roomChip(hass, info, strings, room, {
+          mode: "radio",
+          selected: room.key === current.key,
+          onClick: () => {
             this.#sessions.get(current.key)?.flush();
             this.room = room.key;
             this.selected = null;
             this.copyTargets = new Set();
-          }}
-        >
-          <i class="dot"></i
-          >${room.name}${measured === null ? nothing : html`<span class="tv">${formatTenths(measured, locale)}</span>`}
-        </button>`;
-      })}
+          },
+        }),
+      )}
     </div>`;
   }
 

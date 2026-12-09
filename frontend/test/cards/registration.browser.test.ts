@@ -150,8 +150,17 @@ describe("overview card editor", () => {
       { type: "custom:termoplan-overview-card", default_view: "rooms", title: "Dom" },
     );
 
-    expect(form?.data).toEqual({ type: "custom:termoplan-overview-card", title: "Dom" });
-    expect(form?.schema.map((item) => item.name)).toEqual(["title", "rooms", "chart_rooms"]);
+    expect(form?.data).toEqual({
+      show_stats: true,
+      show_events: true,
+      type: "custom:termoplan-overview-card",
+      title: "Dom",
+    });
+    expect(form?.schema.map((item) => item.name)).toEqual(["title", "rooms", "chart_rooms", ""]);
+    expect(form?.schema[3]?.schema?.map((item) => item.name)).toEqual([
+      "show_stats",
+      "show_events",
+    ]);
     expect(form?.computeLabel({ name: "chart_rooms" })).toContain("na wykresie");
     change(form, { title: "Dom", rooms: [], chart_rooms: ["salon"] });
     expect(changes).toEqual([

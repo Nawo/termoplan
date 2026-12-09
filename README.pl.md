@@ -94,12 +94,14 @@ Aktualizacja kart wymaga tylko odświeżenia przeglądarki.
 ```yaml
 type: custom:termoplan-overview-card
 title: Ogrzewanie               # opcjonalnie
-rooms: [salon, sypialnia]       # opcjonalnie: pomieszczenia z kafelkiem, w tej kolejności (domyślnie wszystkie)
+rooms: [salon, sypialnia]       # opcjonalnie: pomieszczenia nad wykresem, w tej kolejności (domyślnie wszystkie)
 chart_rooms: [salon]            # opcjonalnie: pomieszczenia na wykresie po otwarciu karty (domyślnie wszystkie)
+show_stats: true                # opcjonalnie: „Dzień w liczbach” pod wykresem
+show_events: true               # opcjonalnie: zdarzenia dnia pod wykresem
 ```
 
 Jeden dzień (z ostatniego tygodnia, dziś albo jutro; wybór pod wykresem) pomieszczeń zaznaczonych
-kafelkami, na jednej osi czasu: zadana jako gruba linia (przerywana tam, gdzie ustawiono ją
+przyciskami nad wykresem, na jednej osi czasu: zadana jako gruba linia (przerywana tam, gdzie ustawiono ją
 ręcznie), temperatura zmierzona jako cienka linia, a grzanie jako tło w kolorze pomieszczenia
 (pomieszczenia grzejące naraz dzielą się jego wysokością). Do „teraz” zadana to nastawa
 urządzenia, dalej plan. Pod wykresem: liczby dnia dla każdego pomieszczenia (czas grzania,

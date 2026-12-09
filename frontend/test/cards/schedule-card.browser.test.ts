@@ -171,7 +171,7 @@ describe("rendering", () => {
     const chips = [...root.querySelectorAll(".rbtn")].map((b) =>
       b.textContent.replace(/\s+/g, " ").trim(),
     );
-    expect(chips).toEqual(["Salon20,5°"]);
+    expect(chips).toEqual(["Salon20,5°, grzeje"]);
     expect(root.querySelector(".status")).toBeNull();
     expect(root.querySelector(".dayline h3")?.textContent).toBe("poniedziałek (dziś)");
     expect(chart(root).querySelectorAll(".pt")).toHaveLength(3);

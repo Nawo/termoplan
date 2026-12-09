@@ -30,16 +30,14 @@ async function openOverview(page: Page): Promise<string[]> {
   return historyRequests;
 }
 
-test("a plan change updates the tile and reloads the history at once", async ({ page }) => {
+test("a plan change reloads the history at once", async ({ page }) => {
   await resetRoom(ha, "salon", [[0, 190]]);
   const requests = await openOverview(page);
-  const tile = page.locator("termoplan-overview-card .tile", { hasText: "Salon" });
-  await expect(tile.locator(".m")).toHaveText("cel 19,0°");
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
   const before = requests.length;
 
   await resetRoom(ha, "salon", [[0, 215]]);
 
-  await expect(tile.locator(".m")).toHaveText("cel 21,5°");
   await expect.poll(() => requests.length).toBeGreaterThan(before);
 });
 
@@ -55,9 +53,9 @@ test("the day shows measurements and statistics from the recorder", async ({ pag
     .poll(async () => (await measured.getAttribute("d"))?.length ?? 0)
     .toBeGreaterThan(10);
 
-  // A tile hides its room from the chart and the numbers.
-  const tile = card.locator(".tile", { hasText: "Łazienka" });
-  await tile.click();
-  await expect(tile).toHaveAttribute("aria-pressed", "false");
+  // A room chip hides its room from the chart and the numbers.
+  const chip = card.locator(".roomlist .rbtn", { hasText: "Łazienka" });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
   await expect(card.locator(".stats tbody tr")).toHaveCount(2);
 });

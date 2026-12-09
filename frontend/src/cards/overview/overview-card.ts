@@ -1,7 +1,8 @@
 /**
  * Card 2: the overview (`custom:termoplan-overview-card`). One day of the chosen rooms on one
  * time axis: setpoint (thick, dashed where set by hand), measured temperature (thin) and heating
- * (a glow in the room's colour). The tiles choose the rooms; the day's numbers and events follow.
+ * (a glow in the room's colour). The room chips choose the rooms; the day's numbers and events
+ * follow, each can be hidden in the configuration.
  *
  * History comes from `termoplan/history` for exactly what is on screen; today's data is
  * refreshed every minute and any plan change (a new revision) refetches at once.
@@ -38,14 +39,7 @@ import "../../ui/house-chart";
 import type { HouseRow } from "../../ui/house-chart";
 import { helpButton, helpPanel, popupStyles } from "../../ui/popups";
 import { controls, roomControls, tokens } from "../../ui/styles";
-import {
-  isHeating,
-  measuredTenths,
-  nowIn,
-  versionNotice,
-  visibleRooms,
-  whenLabel,
-} from "../shared";
+import { nowIn, roomChip, versionNotice, visibleRooms } from "../shared";
 import { OVERVIEW_TYPE, type OverviewConfig, parseOverviewConfig } from "./config";
 import { define } from "../../ui/define";
 
@@ -161,7 +155,7 @@ export class OverviewCard extends LitElement {
   }
 
   /**
-   * The history of the chosen day for every room with a tile, so choosing rooms needs no
+   * The history of the chosen day for every room with a chip, so choosing rooms needs no
    * request. A new plan revision changes the key, so a plan change refetches at once.
    */
   #wanted(info: Info, rooms: readonly RoomInfo[], data: ReadonlyMap<string, RoomData>): Wanted {
@@ -236,6 +230,7 @@ export class OverviewCard extends LitElement {
       );
     }
     const context: Context = {
+      config,
       hass,
       strings,
       info: state.info,
@@ -321,8 +316,17 @@ export class OverviewCard extends LitElement {
             <span class="fine">${s.hint_fine}</span><span class="touch">${s.hint_touch}</span>
           </p>`,
       )}
-      <div class="tiles">
-        ${c.rooms.map((room) => this.#tile(c, room, shownKeys.has(room.key)))}
+      <div class="roomlist" role="group" aria-label=${s.rooms_label}>
+        ${c.rooms.map((room) =>
+          roomChip(c.hass, c.info, c.strings, room, {
+            mode: "toggle",
+            selected: shownKeys.has(room.key),
+            title: fill(s.toggle_room, { room: room.name }),
+            onClick: () => {
+              this.#toggle(room.key, c.rooms);
+            },
+          }),
+        )}
       </div>
       ${
         history === null
@@ -369,53 +373,18 @@ export class OverviewCard extends LitElement {
         </div>
       </div>
       ${
-        history === null
+        history === null || (!c.config.show_stats && !c.config.show_events)
           ? nothing
           : html`<div class="below">
-              ${this.#stats(c, shown, history.rooms, start, Math.min(end, history.now), colorOf)}
-              ${this.#events(c, shown, history.rooms, colorOf)}
+              ${
+                c.config.show_stats
+                  ? this.#stats(c, shown, history.rooms, start, Math.min(end, history.now), colorOf)
+                  : nothing
+              }
+              ${c.config.show_events ? this.#events(c, shown, history.rooms, colorOf) : nothing}
             </div>`
       }
     `;
-  }
-
-  #tile(c: Context, room: RoomInfo, shown: boolean): TemplateResult {
-    const s = c.strings.overview;
-    const data = c.data.get(room.key);
-    const measured = measuredTenths(c.hass, room);
-    const heating = isHeating(c.hass, room);
-    const target =
-      data === undefined || data.planned === null
-        ? ""
-        : fill(s.target, { value: formatTenths(data.planned, c.locale) }) +
-          (data.next === null
-            ? ""
-            : ` · ${fill(s.then, {
-                value: formatTenths(data.next.tenths, c.locale),
-                when: whenLabel(data.next.at, c.tz, this.now, c.strings, c.locale, c.hour12),
-              })}`);
-    return html`<button
-      class="tile"
-      aria-pressed=${shown ? "true" : "false"}
-      style=${styleMap({ "--rc": roomColor(room.color, c.info.rooms.indexOf(room)) })}
-      title=${fill(s.toggle_room, { room: room.name })}
-      @click=${() => {
-        this.#toggle(room.key, c.rooms);
-      }}
-    >
-      <span class="row"
-        ><span class="name"><i class="dot"></i><span>${room.name}</span></span
-        >${
-          heating === null
-            ? nothing
-            : html`<span class="pill ${heating ? "on" : ""}"
-                >${heating ? s.heating_on : s.heating_off}</span
-              >`
-        }</span
-      >
-      <span class="t">${measured === null ? "—" : formatTenths(measured, c.locale)}</span>
-      <span class="m">${target}</span>
-    </button>`;
   }
 
   #stats(
@@ -582,63 +551,6 @@ export class OverviewCard extends LitElement {
         margin-right: 7px;
         flex: none;
       }
-      .tiles {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
-      .tile {
-        display: grid;
-        gap: 2px;
-        text-align: left;
-        background: var(--tp-surface);
-        border: 1px solid var(--tp-line);
-        border-radius: 11px;
-        padding: 8px 10px;
-        cursor: pointer;
-        min-width: 0;
-      }
-      .tile[aria-pressed="true"] {
-        border-color: var(--rc);
-        box-shadow: inset 0 0 0 1px var(--rc);
-      }
-      .tile[aria-pressed="false"] {
-        opacity: 0.55;
-      }
-      .tile .row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 4px 6px;
-      }
-      .tile .name {
-        display: flex;
-        align-items: center;
-        font-weight: 600;
-        font-size: 13px;
-        min-width: 0;
-      }
-      .tile .name span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .tile .t {
-        font-size: 19px;
-        font-weight: 500;
-        font-variant-numeric: tabular-nums;
-      }
-      .tile .m {
-        font-size: 11.5px;
-        color: var(--tp-muted);
-        overflow-wrap: anywhere;
-      }
-      .tile .pill {
-        /* A long room name pushes the badge to the next line instead of clipping it. */
-        flex: none;
-        background: var(--tp-surface-2);
-      }
       .legend {
         display: flex;
         flex-wrap: wrap;
@@ -688,6 +600,9 @@ export class OverviewCard extends LitElement {
       }
       .help .touch {
         display: none;
+      }
+      .below > :only-child {
+        grid-column: 1 / -1;
       }
       .below {
         display: grid;
@@ -749,11 +664,6 @@ export class OverviewCard extends LitElement {
       .more {
         margin-top: 8px;
       }
-      @container (min-width: 520px) {
-        .tiles {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-      }
       @container (min-width: 820px) {
         .below {
           grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -803,6 +713,7 @@ export class OverviewCard extends LitElement {
 }
 
 interface Context {
+  readonly config: OverviewConfig;
   readonly hass: HomeAssistant;
   readonly strings: Strings;
   readonly info: Info;

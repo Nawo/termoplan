@@ -1,11 +1,14 @@
 /** Helpers shared by the cards: which rooms to show and what their devices report now. */
 
 import { html, nothing, type TemplateResult } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { styleMap } from "lit/directives/style-map.js";
 
-import { formatMinute } from "../core/format";
+import { roomColor } from "../core/colors";
+import { formatTenths } from "../core/format";
 import type { Weekday } from "../core/schedule";
 import { toTenths } from "../core/temps";
-import { addDays, localDateOf, weekdayOf, type Zone } from "../core/zoned";
+import { localDateOf, weekdayOf, type Zone } from "../core/zoned";
 import type { Info, RoomInfo } from "../data/api";
 import type { HomeAssistant } from "../data/hass";
 import { fill, type Strings } from "../i18n";
@@ -51,32 +54,6 @@ export function nowIn(tz: Zone, at: number): Now {
   };
 }
 
-/** "at 06:00", "tomorrow at 06:00" or "on Monday at 06:00", in the server's time zone. */
-export function whenLabel(
-  at: number,
-  tz: Zone,
-  nowAt: number,
-  strings: Strings,
-  locale: string,
-  hour12: boolean,
-): string {
-  const date = localDateOf(at, tz);
-  const target = nowIn(tz, at);
-  const time = formatMinute(target.minute, locale, hour12);
-  const today = localDateOf(nowAt, tz);
-  if (sameDate(date, today)) {
-    return fill(strings.status.today_at, { time });
-  }
-  if (sameDate(date, addDays(today, 1))) {
-    return fill(strings.status.tomorrow_at, { time });
-  }
-  return fill(strings.status.weekday_at, { day: strings.days.on[target.day], time });
-}
-
-function sameDate(a: { year: number; month: number; day: number }, b: typeof a): boolean {
-  return a.year === b.year && a.month === b.month && a.day === b.day;
-}
-
 function numericState(hass: HomeAssistant, entityId: string): number | null {
   const value = Number(hass.states[entityId]?.state);
   return Number.isFinite(value) && hass.states[entityId]?.state !== "" ? value : null;
@@ -113,4 +90,42 @@ export function currentSetpoint(hass: HomeAssistant, room: RoomInfo): number | n
   const first = room.climate[0];
   const value = first === undefined ? undefined : hass.states[first]?.attributes["temperature"];
   return typeof value === "number" && Number.isFinite(value) ? toTenths(value) : null;
+}
+
+/**
+ * A room chip, shared by both cards: the room's name and temperature, filled with a glow in the
+ * room's colour while it heats. In the editor it picks the room ("radio"); in the overview it
+ * shows or hides the room on the chart ("toggle").
+ */
+export function roomChip(
+  hass: HomeAssistant,
+  info: Info,
+  strings: Strings,
+  room: RoomInfo,
+  options: {
+    readonly mode: "radio" | "toggle";
+    readonly selected: boolean;
+    readonly title?: string;
+    readonly onClick: () => void;
+  },
+): TemplateResult {
+  const measured = measuredTenths(hass, room);
+  const heating = isHeating(hass, room) === true;
+  const radio = options.mode === "radio";
+  const selected = options.selected ? "true" : "false";
+  return html`<button
+    class="rbtn ${heating ? "heating" : ""}"
+    role=${ifDefined(radio ? "radio" : undefined)}
+    aria-checked=${ifDefined(radio ? selected : undefined)}
+    aria-pressed=${ifDefined(radio ? undefined : selected)}
+    title=${ifDefined(options.title)}
+    style=${styleMap({ "--rc": roomColor(room.color, info.rooms.indexOf(room)) })}
+    @click=${options.onClick}
+  >
+    <i class="dot"></i><span class="rn">${room.name}</span>${
+      measured === null
+        ? nothing
+        : html`<span class="tv">${formatTenths(measured, hass.locale.language)}</span>`
+    }${heating ? html`<span class="vh">, ${strings.overview.heating_on}</span>` : nothing}
+  </button>`;
 }

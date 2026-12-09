@@ -88,12 +88,14 @@ browser reload.
 ```yaml
 type: custom:termoplan-overview-card
 title: Heating                  # optional
-rooms: [living_room, bedroom]   # optional: rooms with a tile, in this order (default: all)
+rooms: [living_room, bedroom]   # optional: rooms with a chip, in this order (default: all)
 chart_rooms: [living_room]      # optional: rooms on the chart when the card opens (default: all)
+show_stats: true                # optional: the day in numbers under the chart
+show_events: true               # optional: the day's events under the chart
 ```
 
 One day (the last week, today or tomorrow; chosen under the chart) of the rooms selected with the
-tiles, on one time axis: the setpoint as a thick line (dashed where it was set by hand), the
+chips above the chart, on one time axis: the setpoint as a thick line (dashed where it was set by hand), the
 measured temperature as a thin line, and heating as a background in the room's colour (rooms
 heating at once share its height). Until "now" the setpoint is what the device had, afterwards the
 plan. Under the chart: each room's numbers for the day (heating time, heating starts, average

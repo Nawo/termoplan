@@ -13,7 +13,7 @@ explanation was on screen at once, which made them easy to get lost in, above al
 2. **Copying a day is a dialog.** It opens a native modal `<dialog>` in the card's shadow root:
    focus handling and Esc come from the browser, a click on the backdrop closes it, and "Copy"
    stays disabled until a day is chosen (a notice under a modal dialog would not be seen). The
-   rooms of the overview are chosen with its tiles (decision 8), without a dialog.
+   rooms of the overview are chosen with its room chips (decision 8), without a dialog.
 3. **The editor keeps the point list and the week with temperatures side by side.** Folding the
    list and replacing the week with plain day buttons was tried and rejected the same day: the
    maintainer wanted to see the week's shape and the exact points at once. "Copy to other days…"
@@ -28,22 +28,28 @@ explanation was on screen at once, which made them easy to get lost in, above al
 7. **Heating is a glow, not a strip.** The whole-house chart lost its label column (setpoint and
    heating captions, room names, heated hours) and its heating lanes; the background is tinted
    in a room's colour while it heats, and rooms heating at once share the chart's height in
-   equal bands, in the order of the tiles (`core/history.ts: heatingBands`). A legend under the
+   equal bands, in the order of the room chips (`core/history.ts: heatingBands`). A legend under the
    chart explains the line styles; the tooltip still lists every room. This is a trial: with many
    rooms heating at once the bands get thin.
 8. **One view instead of "Whole house" and "Rooms".** The overview shows one day of the rooms
-   chosen with the tiles (`chart_rooms` sets the first choice; at least one stays chosen): the
+   chosen with the room chips (`chart_rooms` sets the first choice; at least one stays chosen): the
    setpoint thick and dashed where set by hand, the measured temperature thin, heating as the
    glow of decision 7. Under the chart, each room's numbers for the day in a small table (on
    narrow cards, labelled blocks) and the day's events of the chosen rooms, eight at first with
-   "Show all". The history of every room with a tile is fetched for the day, so choosing rooms
+   "Show all". The history of every room with a chip is fetched for the day, so choosing rooms
    costs no request. Dropped: the 3- and 7-day ranges, the per-room markers and the outdoor
    temperature line (the history API still returns it). `default_view` and `history_range` are
    ignored in old YAML.
-9. **Tiles wrap the heating badge** under a long room name instead of letting it overflow.
+9. **One room chip for both cards** (`cards/shared.ts: roomChip`), replacing the overview's
+   tiles: the room's name and temperature, and while the room heats the chip fills with a glow
+   in its colour, without the word "heating" (kept for screen readers only; the maintainer wanted
+   no explicit label). In the editor the chip picks the room; in the overview it shows or hides
+   the room on the chart, a hollow dot marking a hidden one. Long names are shortened. The
+   overview's numbers and events can be hidden (`show_stats`, `show_events`). Deviates from the
+   mockup, which had no heating glow on the chips.
 10. **Accessibility and requests.** The day buttons are a group of toggle buttons, not tabs. An
     event names its room for screen readers. The chart's tooltip is not a live region (it follows
-    the pointer; the tiles and the table carry the values). A failed history request is retried
+    the pointer; the room chips and the table carry the values). A failed history request is retried
     like today's data; a past day is fetched once, and a future day (only the plan) again only
     when a revision changes it. The setpoint line ends at the server's "now", like the
     measurements.

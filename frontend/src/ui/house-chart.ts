@@ -352,7 +352,7 @@ export class HouseChart extends LitElement {
     }`;
     const scale = this.getBoundingClientRect().width / layout.width;
     const left = tooltipLeft(layout.x(at) * scale, 190, this.getBoundingClientRect().width);
-    // Not a live region: it follows the pointer, and the tiles and the table carry the values.
+    // Not a live region: it follows the pointer, and the room chips and the table carry the values.
     return html`<div
       class="tip ${this.touched ? "touch" : ""}"
       style="left:${left}px"

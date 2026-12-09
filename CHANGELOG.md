@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0b4] - 2026-12-09
+Smaller room chips with a heating glow in both cards; the overview's sections can be hidden.
+
+### Changed
+- One room chip for both cards: the room's name and temperature, filled with a glow in the room's
+  colour while it heats; the overview's large tiles (heating badge, target and next change) are
+  gone. In the overview a chip shows or hides its room on the chart (a hollow dot when hidden).
+
+### Added
+- Overview options `show_stats` and `show_events` hide the day in numbers and the events.
+
 ## [0.2.0b3] - 2026-12-09
 Overview fixes from use on a phone.
 

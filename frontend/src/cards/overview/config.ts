@@ -11,10 +11,13 @@ const RoomKeys = v.pipe(v.array(v.pipe(v.string(), v.nonEmpty())), v.nonEmpty())
 const ConfigSchema = v.object({
   type: v.string(),
   title: v.optional(v.string()),
-  /** Rooms with a tile, in this order (default: all). */
+  /** Rooms with a chip, in this order (default: all). */
   rooms: v.optional(RoomKeys),
-  /** Rooms drawn on the chart when the card opens (default: all with a tile). */
+  /** Rooms drawn on the chart when the card opens (default: all with a chip). */
   chart_rooms: v.optional(RoomKeys),
+  /** The day's numbers and its events under the chart. */
+  show_stats: v.optional(v.boolean(), true),
+  show_events: v.optional(v.boolean(), true),
 });
 
 export type OverviewConfig = v.InferOutput<typeof ConfigSchema>;

@@ -173,15 +173,19 @@ afterEach(() => {
 });
 
 describe("the day", () => {
-  it("shows tiles and asks for the whole day of every room, with measurements", async () => {
+  it("shows room chips and asks for the whole day of every room, with measurements", async () => {
     const { card, root, requests } = await mount();
 
-    const tiles = [...root.querySelectorAll(".tile")].map((tile) =>
-      [".name", ".pill", ".t", ".m"].map((part) => tile.querySelector(part)?.textContent.trim()),
-    );
-    expect(tiles).toEqual([
-      ["Salon", "grzeje", "20,4°", "cel 21,0° · 18,0° o 22:00"],
-      ["Biuro", "nie grzeje", "19,1°", ""],
+    // Name and temperature; a heating room glows in its colour, named only for screen readers.
+    const chips = [...root.querySelectorAll(".roomlist .rbtn")].map((chip) => [
+      chip.querySelector(".rn")?.textContent,
+      chip.querySelector(".tv")?.textContent,
+      chip.classList.contains("heating"),
+      chip.querySelector(".vh")?.textContent,
+    ]);
+    expect(chips).toEqual([
+      ["Salon", "20,4°", true, ", grzeje"],
+      ["Biuro", "19,1°", false, undefined],
     ]);
     expect(requests[0]).toEqual({
       type: "termoplan/history",
@@ -238,9 +242,9 @@ describe("the day", () => {
     );
   });
 
-  it("chooses the rooms on the chart with the tiles, keeping at least one", async () => {
+  it("chooses the rooms on the chart with the room chips, keeping at least one", async () => {
     const { card, root, requests } = await mount();
-    const tiles = [...root.querySelectorAll<HTMLButtonElement>(".tile")];
+    const tiles = [...root.querySelectorAll<HTMLButtonElement>(".roomlist .rbtn")];
     const asked = requests.length;
     expect(tiles.map((tile) => tile.getAttribute("aria-pressed"))).toEqual(["true", "true"]);
 
@@ -259,7 +263,7 @@ describe("the day", () => {
 
   it("starts with the rooms from chart_rooms", async () => {
     const { root } = await mount({ config: { chart_rooms: ["biuro"] } });
-    const pressed = [...root.querySelectorAll(".tile")].map((tile) =>
+    const pressed = [...root.querySelectorAll(".roomlist .rbtn")].map((tile) =>
       tile.getAttribute("aria-pressed"),
     );
     expect(pressed).toEqual(["false", "true"]);
@@ -380,7 +384,9 @@ describe("edge cases", () => {
 
   it("shows all rooms when chart_rooms names none of them", async () => {
     const { root } = await mount({ config: { chart_rooms: ["garaz"] } });
-    const pressed = [...root.querySelectorAll(".tile")].map((t) => t.getAttribute("aria-pressed"));
+    const pressed = [...root.querySelectorAll(".roomlist .rbtn")].map((t) =>
+      t.getAttribute("aria-pressed"),
+    );
     expect(pressed).toEqual(["true", "true"]);
   });
 
@@ -404,10 +410,9 @@ describe("edge cases", () => {
       },
       stateless: ["biuro"],
     });
-    const office = must(root.querySelectorAll(".tile")[1]);
-    expect(office.querySelector(".t")?.textContent).toBe("—");
-    expect(office.querySelector(".m")?.textContent).toBe("");
-    expect(office.querySelector(".pill")).toBeNull();
+    const office = must(root.querySelectorAll(".roomlist .rbtn")[1]);
+    expect(office.querySelector(".tv")).toBeNull();
+    expect(office.classList.contains("heating")).toBe(false);
     const rows = [...root.querySelectorAll(".stats tbody tr")].map((row) =>
       [...row.children].map((cell) => cell.textContent.trim()),
     );
@@ -467,9 +472,9 @@ describe("edge cases", () => {
     expect(root.querySelector(".help p")?.textContent).toBe("Jutro (wtorek 5.01): sam plan.");
   });
 
-  it("shows a hidden room again from its tile", async () => {
+  it("shows a hidden room again from its chip", async () => {
     const { card, root } = await mount();
-    const office = must(root.querySelectorAll<HTMLButtonElement>(".tile")[1]);
+    const office = must(root.querySelectorAll<HTMLButtonElement>(".roomlist .rbtn")[1]);
     office.click();
     await settle(card);
     office.click();
@@ -496,16 +501,6 @@ describe("edge cases", () => {
     days[1]?.click();
     await settle(card);
     expect(requests.length).toBe(asked + 2);
-  });
-
-  it("shows the target without a next change when the plan has none", async () => {
-    const { card, root, connection } = await mount();
-    connection.push?.({
-      type: "room",
-      room: { ...roomMessage("salon", 3, WEEK), planned: 210, next: null },
-    });
-    await settle(card);
-    expect(root.querySelector(".tile .m")?.textContent).toBe("cel 21,0°");
   });
 });
 
@@ -542,16 +537,25 @@ describe("layout", () => {
     );
   });
 
-  it("a long room name moves the heating badge below it instead of clipping it", async () => {
-    const { root } = await mount({ width: 360, officeName: "Pokój gościnny na poddaszu" });
-    const tile = must(root.querySelectorAll<HTMLElement>(".tile")[1]);
-    const pill = must(tile.querySelector<HTMLElement>(".pill"));
-    expect(pill.scrollWidth).toBeLessThanOrEqual(pill.clientWidth);
-    expect(pill.getBoundingClientRect().right).toBeLessThanOrEqual(
-      tile.getBoundingClientRect().right,
+  it("shortens a very long room name instead of overflowing the card", async () => {
+    const officeName = "Pokój gościnny na poddaszu od strony ogrodu i garażu";
+    const { card, root } = await mount({ width: 300, officeName });
+    const chip = must(root.querySelectorAll<HTMLElement>(".roomlist .rbtn")[1]);
+    expect(chip.querySelector(".rn")?.textContent).toBe(officeName);
+    expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(
+      card.getBoundingClientRect().right,
     );
-    const name = must(tile.querySelector<HTMLElement>(".name span"));
-    expect(name.textContent).toBe("Pokój gościnny na poddaszu");
+  });
+
+  it("hides the day in numbers, the events, or both", async () => {
+    const stats = await mount({ config: { show_events: false } });
+    expect(stats.root.querySelector(".stats")).not.toBeNull();
+    expect(stats.root.querySelector(".events")).toBeNull();
+    const events = await mount({ config: { show_stats: false } });
+    expect(events.root.querySelector(".stats")).toBeNull();
+    expect(events.root.querySelector(".events")).not.toBeNull();
+    const neither = await mount({ config: { show_stats: false, show_events: false } });
+    expect(neither.root.querySelector(".below")).toBeNull();
   });
 
   for (const width of [300, 360, 390, 520, 820, 1100, 1400]) {
@@ -561,7 +565,7 @@ describe("layout", () => {
       await settle(card);
       const house = shadow(root, "termoplan-house-chart");
       expect(overlaps(house.querySelectorAll("text"))).toEqual([]);
-      expect(overlaps(root.querySelectorAll(".tile, .chartfoot > *, .below > *"))).toEqual([]);
+      expect(overlaps(root.querySelectorAll(".rbtn, .chartfoot > *, .below > *"))).toEqual([]);
       const right = card.getBoundingClientRect().right;
       const overflowing = [...root.querySelectorAll(".card-in *")]
         .filter((e) => e.getBoundingClientRect().right > right + 0.5)

@@ -1,17 +1,13 @@
 /** Helpers of the cards without a DOM: device readings, labels and tooltip placement. */
 import { describe, expect, it } from "vitest";
 
-import { currentSetpoint, isHeating, measuredTenths, whenLabel } from "../../src/cards/shared";
-import { zone } from "../../src/core/zoned";
+import { currentSetpoint, isHeating, measuredTenths } from "../../src/cards/shared";
 import type { RoomInfo } from "../../src/data/api";
 import type { HassEntity, HomeAssistant } from "../../src/data/hass";
 import { stringsFor } from "../../src/i18n";
 import { dateLabel, tickLabel, tooltipLeft } from "../../src/ui/axis";
 
 const pl = stringsFor("pl");
-const TZ = zone("Europe/Warsaw");
-// Monday 2027-01-04 10:00 in Warsaw.
-const NOW = Date.UTC(2027, 0, 4, 9, 0);
 
 function hass(states: Record<string, Partial<HassEntity>>): HomeAssistant {
   return {
@@ -38,16 +34,6 @@ function room(extra: Partial<RoomInfo>): RoomInfo {
     ...extra,
   };
 }
-
-describe("whenLabel", () => {
-  it.each([
-    [Date.UTC(2027, 0, 4, 20, 0), "o 21:00"],
-    [Date.UTC(2027, 0, 5, 5, 0), "jutro o 06:00"],
-    [Date.UTC(2027, 0, 7, 5, 0), "w czwartek o 06:00"],
-  ])("labels %s relative to today", (at, label) => {
-    expect(whenLabel(at, TZ, NOW, pl, "pl", false)).toBe(label);
-  });
-});
 
 describe("room readings", () => {
   it("reads the room sensor, ignoring empty and non-numeric states", () => {

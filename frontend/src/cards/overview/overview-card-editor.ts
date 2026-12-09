@@ -55,6 +55,14 @@ export class OverviewCardEditor extends LitElement {
       { name: "title", selector: { text: {} } },
       { name: "rooms", selector: pick },
       { name: "chart_rooms", selector: pick },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          { name: "show_stats", selector: { boolean: {} } },
+          { name: "show_events", selector: { boolean: {} } },
+        ],
+      },
     ];
     // Options of earlier versions are dropped when the card is saved from this editor.
     const data = Object.fromEntries(
@@ -62,10 +70,11 @@ export class OverviewCardEditor extends LitElement {
     );
     return html`<ha-form
       .hass=${hass}
-      .data=${data}
+      .data=${{ show_stats: true, show_events: true, ...data }}
       .schema=${schema}
-      .computeLabel=${(item: { name: "title" | "rooms" | "chart_rooms" }) =>
-        strings.config[item.name]}
+      .computeLabel=${(item: {
+        name: "title" | "rooms" | "chart_rooms" | "show_stats" | "show_events";
+      }) => strings.config[item.name]}
       @value-changed=${(event: CustomEvent<{ value: Raw }>) => {
         this.#changed(event.detail.value);
       }}
