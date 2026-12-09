@@ -1,19 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 256" height="256">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FF8F3F"/>
-      <stop offset="1" stop-color="#E2452D"/>
-    </linearGradient>
-  </defs>
-  <rect width="256" height="256" rx="60" fill="url(#bg)"/>
-  <g stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="5" stroke-linecap="round">
-    <line x1="88" y1="44" x2="88" y2="212"/>
-    <line x1="168" y1="44" x2="168" y2="212"/>
-  </g>
-  <path d="M40 178 H88 V98 H168 V150 H216" fill="none" stroke="#FFFFFF" stroke-width="22"
+  <!-- Termoplan: three rooms' plans, stacked like the overview's chart: the warmest on top, none
+       crossing another. Colours are Home Assistant's orange, blue and teal. -->
+  <path d="M20 160 H56 V40 H180 V84 H236" fill="none" stroke="#ff9800" stroke-width="26"
         stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="128" cy="98" r="19" fill="#FFFFFF"/>
-  <circle cx="128" cy="98" r="9" fill="#E2452D"/>
-  <text x="300" y="178" fill="#F5F7FA" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+  <path d="M20 196 H84 V108 H236" fill="none" stroke="#2196f3" stroke-width="26"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 228 H120 V148 H236" fill="none" stroke="#009688" stroke-width="26"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="290" y="178" fill="#F5F7FA" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
         font-size="150" font-weight="600" letter-spacing="-3">Termoplan</text>
 </svg>

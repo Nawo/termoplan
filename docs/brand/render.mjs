@@ -17,16 +17,20 @@ for (const [svg, name, height] of jobs) {
     const page = await browser.newPage({ deviceScaleFactor: scale });
     const source = readFileSync(`${root}/docs/brand/${svg}`, "utf8");
     await page.setContent(`<html><body style="margin:0;background:transparent">${source}</body></html>`);
-    // Fit the viewBox to the drawing (the wordmark's width depends on the font), then size it.
-    await page.evaluate((h) => {
+    // Fit a logo's width to the drawing (the wordmark's width depends on the font); the icon keeps
+    // its square. getBBox leaves out strokes, so half a line's width (13) is added on each side.
+    await page.evaluate(([h, square]) => {
       const el = document.querySelector("svg");
       const box = el.getBBox();
-      const x = Math.floor(box.x), y = 0, w = Math.ceil(box.x + box.width) - x, vh = 256;
+      const pad = 13;
+      const x = square ? 0 : Math.floor(box.x) - pad;
+      const w = square ? 256 : Math.ceil(box.x + box.width) + pad - x;
+      const y = 0, vh = 256;
       el.setAttribute("viewBox", `${x} ${y} ${w} ${vh}`);
       el.setAttribute("height", String(h));
       el.setAttribute("width", String(Math.round((w * h) / vh)));
       el.style.display = "block";
-    }, height);
+    }, [height, name === "icon"]);
     const file = `${out}/${name}${scale === 2 ? "@2x" : ""}.png`;
     await page.locator("svg").screenshot({ path: file, omitBackground: true });
     console.log(file);

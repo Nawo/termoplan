@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- New icon and logo: three rooms' plans as stacked stepped lines in orange, blue and teal, on no
+  background.
+
 ## [0.2.0b4] - 2026-12-09
 Smaller room chips with a heating glow in both cards; the overview's sections can be hidden.
 
