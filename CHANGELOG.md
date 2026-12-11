@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+Easier to read for everyone: events in plain words, and setpoint lines on their values.
+
+### Changed
+- Overview events start with the room's name and say what happened ("Salon: set to 20.5°"),
+  without entity IDs; a device is named only in a room with several, by its Home Assistant name
+  (its entity ID only when it has no name).
+- The day's numbers have plainer column names: heating time, times heated, average distance
+  from the setpoint, off-plan changes. Long room names wrap instead of widening the table.
+- A setpoint change in the events is no longer called manual (a valve's window function makes
+  them too); "back to the plan" gives its reason in brackets, and an event of an unknown kind
+  shows its type instead of "control switched off".
+- The setpoint lines are stacked in one pass over time and only when the data change, not on
+  every pointer move.
+
+### Fixed
+- Overview: a setpoint line is moved aside only while another room has the same setpoint; alone,
+  it lies exactly on its value (the warmest room's line used to sit above it all day).
+
 ## [1.0.0] - 2026-12-09
 First stable release, submitted to the Home Assistant Marketplace (HACS default catalog).
 

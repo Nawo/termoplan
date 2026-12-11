@@ -422,7 +422,10 @@ export class OverviewCard extends LitElement {
             }).length;
             return html`<tr>
               <th scope="row">
-                <i class="dot" style=${styleMap({ "--rc": colorOf(room) })}></i>${room.name}
+                <span class="room"
+                  ><i class="dot" style=${styleMap({ "--rc": colorOf(room) })}></i
+                  >${room.name}</span
+                >
               </th>
               <td data-label=${s.stat_heating}>
                 ${fill(s.duration, {
@@ -465,7 +468,7 @@ export class OverviewCard extends LitElement {
                     <span class="when"
                       >${formatMinute(nowIn(c.tz, event.at).minute, c.locale, c.hour12)}</span
                     ><i class="dot" style=${styleMap({ "--rc": colorOf(room) })}></i
-                    ><span><span class="vh">${room.name}: </span>${eventText(c, event)}</span>
+                    ><span><b class="ev-room">${room.name}</b>: ${eventText(c, room, event)}</span>
                   </li>`,
               )
         }
@@ -606,11 +609,24 @@ export class OverviewCard extends LitElement {
         color: var(--tp-muted);
         font-weight: 400;
         font-size: 11.5px;
+        /* The column names are words, not codes: they wrap rather than widen the table. */
+        white-space: normal;
+        vertical-align: bottom;
       }
+      /* A long room name wraps beside its dot instead of widening the table. */
       .stats tbody th {
         text-align: left;
         font-weight: 500;
         white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .stats .room {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .stats .room .dot {
+        flex: none;
       }
       .stats tbody tr + tr {
         border-top: 1px solid var(--tp-line);
@@ -637,6 +653,9 @@ export class OverviewCard extends LitElement {
         flex: none;
         min-width: 3.2em;
         font-variant-numeric: tabular-nums;
+      }
+      .events .ev-room {
+        font-weight: 500;
       }
       .events .empty {
         color: var(--tp-muted);
@@ -674,6 +693,7 @@ export class OverviewCard extends LitElement {
         .stats td {
           text-align: left;
           padding: 0;
+          white-space: normal;
         }
         .stats td::before {
           content: attr(data-label) ": ";
@@ -696,37 +716,50 @@ interface Context {
   readonly hour12: boolean;
 }
 
-function eventText(c: Context, event: LogEvent): string {
+/**
+ * What happened, in words: the room is named before it, and a device only when the room has
+ * several (by its name in Home Assistant), never by its entity ID.
+ */
+function eventText(c: Context, room: RoomInfo, event: LogEvent): string {
   const s = c.strings.overview;
   const tenths = (name: string) => {
     const value = event.data[name];
     return typeof value === "number" ? formatTenths(value, c.locale) : "—";
   };
-  const entity = typeof event.data["entity_id"] === "string" ? event.data["entity_id"] : "";
+  const entity = event.data["entity_id"];
+  const friendly =
+    typeof entity === "string" ? c.hass.states[entity]?.attributes["friendly_name"] : undefined;
+  const name = typeof friendly === "string" && friendly !== "" ? friendly : entity;
+  const device =
+    room.climate.length > 1 && typeof name === "string" ? fill(s.event_detail, { text: name }) : "";
   switch (event.type) {
     case "manual_change":
-      return fill(s.event_manual, { entity, old: tenths("old"), new: tenths("new") });
+      return fill(s.event_manual, { device, old: tenths("old"), new: tenths("new") });
     case "command":
       return fill(event.data["hvac_mode"] === "heat" ? s.event_command_heat : s.event_command, {
-        entity,
+        device,
         value: tenths("tenths"),
       });
     case "command_failed":
       return fill(
         event.data["reason"] === "limited" ? s.event_command_limited : s.event_command_failed,
-        { entity, value: tenths("tenths") },
+        { device, value: tenths("tenths") },
       );
     case "override_ended": {
       const reason = event.data["reason"];
       const reasons: Readonly<Record<string, string>> = s.override_reasons;
+      const text = typeof reason === "string" ? reasons[reason] : undefined;
       return fill(s.event_override_ended, {
-        reason: (typeof reason === "string" ? reasons[reason] : undefined) ?? "",
+        reason: text === undefined ? "" : fill(s.event_detail, { text }),
       });
     }
     case "schedule_changed":
       return s.event_schedule;
-    default:
+    case "control_changed":
       return event.data["enabled"] === true ? s.event_control_on : s.event_control_off;
+    default:
+      // A kind of event newer than these cards: its name says more than nothing.
+      return event.type;
   }
 }
 

@@ -1,7 +1,8 @@
 /** The chart components on their own: pointer, keyboard and the edge cases of their drawing. */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../harness/ha-stub";
+import { stackSegments } from "../../src/core/history";
 import type { Day, Week } from "../../src/core/schedule";
 import { zone } from "../../src/core/zoned";
 import { stringsFor } from "../../src/i18n";
@@ -13,6 +14,9 @@ import { watchWidth } from "../../src/ui/resize";
 import "../../src/ui/week-strip";
 import type { WeekStrip } from "../../src/ui/week-strip";
 import { applyTheme } from "../harness/ha-stub";
+
+// Spies that call through: the chart behaves as usual, and its calls can be counted.
+vi.mock("../../src/core/history", { spy: true });
 
 const pl = stringsFor("pl");
 const H = 3_600_000;
@@ -355,6 +359,41 @@ describe("day chart of the overview: stacking and touch", () => {
     const [cool, mid, warm] = paths.map(startY);
     expect(cool).toBeGreaterThan(mid ?? 0);
     expect(mid).toBeGreaterThan(warm ?? 0);
+    // After 05:00 every line is alone, so each lies exactly on its value's grid line.
+    const gridY = (label: string) =>
+      Number(
+        [...root.querySelectorAll<SVGTextElement>("text.ax")]
+          .find((text) => text.textContent === label)
+          ?.getAttribute("y"),
+      ) - 4;
+    const lastLevel = (p: SVGPathElement | undefined) =>
+      Number(/[V,]([\d.]+)H[\d.]+$/.exec(p?.getAttribute("d") ?? "")?.[1]);
+    // Before, the top and bottom lines kept a whole day's offset of a line width up or down.
+    expect(lastLevel(paths[2])).toBeCloseTo(gridY("22°"), 0);
+    expect(lastLevel(paths[1])).toBeCloseTo(gridY("20°"), 0);
+    expect(lastLevel(paths[0])).toBeCloseTo(gridY("18°"), 0);
+  });
+
+  it("stacks the lines again only when the rows change, not on every pointer move", async () => {
+    const rows = [row("a", [flat(200)]), row("b", [flat(200)])];
+    const { element, svg } = await chart(rows);
+    const stacked = vi.mocked(stackSegments);
+    stacked.mockClear();
+    const rect = svg.getBoundingClientRect();
+    svg.dispatchEvent(
+      new PointerEvent("pointermove", {
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + 40,
+        bubbles: true,
+      }),
+    );
+    await element.updateComplete;
+    expect(element.shadowRoot?.querySelector(".tip")).not.toBeNull();
+    expect(stacked).not.toHaveBeenCalled();
+
+    element.rows = [...rows];
+    await element.updateComplete;
+    expect(stacked).toHaveBeenCalledTimes(1);
   });
 
   it("closes a tooltip opened by touch when it or anything outside is tapped", async () => {

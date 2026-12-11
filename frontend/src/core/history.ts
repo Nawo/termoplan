@@ -120,6 +120,97 @@ export function stackOrder<T extends { readonly segments: readonly DisplaySegmen
     .map(({ row }) => row);
 }
 
+/** A piece of a setpoint line and where it lies among equal setpoints, in line widths. */
+export interface StackedSegment extends DisplaySegment {
+  /** 0 for a line alone; equal lines are spread around their value, the first in stack order lowest. */
+  readonly shift: number;
+}
+
+/** A row's setpoint line, cut into pieces that keep their place. */
+export interface StackedLine<T> {
+  readonly row: T;
+  readonly segments: StackedSegment[];
+}
+
+interface Track<T> {
+  readonly row: T;
+  readonly pending: Iterator<DisplaySegment>;
+  current: IteratorResult<DisplaySegment>;
+  readonly segments: StackedSegment[];
+}
+
+/**
+ * Each row's setpoint line, cut wherever any row's setpoint changes, with the shift that keeps
+ * equal setpoints side by side. Only rows with the same value at the same time share the space,
+ * so a line alone lies exactly on its value. The lines are returned in stack order
+ * (`stackOrder`). One pass over time: rows' segments must be sorted and must not overlap, as
+ * `houseSegments` makes them.
+ */
+export function stackSegments<T extends { readonly segments: readonly DisplaySegment[] }>(
+  rows: readonly T[],
+): StackedLine<T>[] {
+  const tracks: Track<T>[] = stackOrder(rows).map((row) => {
+    const pending = row.segments[Symbol.iterator]();
+    return { row, pending, current: pending.next(), segments: [] };
+  });
+  const cuts = [...new Set(rows.flatMap((row) => row.segments.flatMap((s) => [s.start, s.end])))];
+  cuts.sort((a, b) => a - b);
+  let from: number | null = null;
+  for (const to of cuts) {
+    if (from !== null) {
+      const start = from;
+      const equal = new Map<number, { track: Track<T>; segment: DisplaySegment }[]>();
+      for (const track of tracks) {
+        const segment = segmentAt(track, start);
+        if (segment?.tenths === null) {
+          addPiece(track, segment, start, to, 0);
+        } else if (segment !== undefined) {
+          const group = equal.get(segment.tenths) ?? [];
+          group.push({ track, segment });
+          equal.set(segment.tenths, group);
+        }
+      }
+      for (const group of equal.values()) {
+        group.forEach(({ track, segment }, i) => {
+          addPiece(track, segment, start, to, i - (group.length - 1) / 2);
+        });
+      }
+    }
+    from = to;
+  }
+  return tracks.map(({ row, segments }) => ({ row, segments }));
+}
+
+/** The track's segment covering `at`, moving past the ones that ended (times only grow). */
+function segmentAt<T>(track: Track<T>, at: number): DisplaySegment | undefined {
+  while (!track.current.done && track.current.value.end <= at) {
+    track.current = track.pending.next();
+  }
+  return !track.current.done && track.current.value.start <= at ? track.current.value : undefined;
+}
+
+/** Appends a piece, joining it to the previous one when nothing about it changes. */
+function addPiece<T>(
+  track: Track<T>,
+  segment: DisplaySegment,
+  start: number,
+  end: number,
+  shift: number,
+): void {
+  const last = track.segments.at(-1);
+  if (
+    last?.end === start &&
+    last.tenths === segment.tenths &&
+    last.shift === shift &&
+    last.manual === segment.manual &&
+    last.planned === segment.planned
+  ) {
+    track.segments[track.segments.length - 1] = { ...last, end };
+  } else {
+    track.segments.push({ ...segment, start, end, shift });
+  }
+}
+
 /** The parts of intervals inside [start, end). */
 export function clipIntervals(
   intervals: readonly Interval[],

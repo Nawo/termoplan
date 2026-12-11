@@ -49,8 +49,8 @@ explanation was on screen at once, which made them easy to get lost in, above al
    overview's numbers and events can be hidden (`show_stats`, `show_events`). Deviates from the
    mockup, which had no heating glow on the chips.
 10. **Accessibility and requests.** The day buttons are a group of toggle buttons, not tabs. An
-    event names its room for screen readers. The chart's tooltip is not a live region (it follows
-    the pointer; the room chips and the table carry the values). A failed history request is retried
+    event shows its room's name (decision 14), not only its colour. The chart's tooltip is not a
+    live region (it follows the pointer; the room chips and the table carry the values). A failed history request is retried
     like today's data; a past day is fetched once, and a future day (only the plan) again only
     when a revision changes it. The setpoint line ends at the server's "now", like the
     measurements.
@@ -58,9 +58,22 @@ explanation was on screen at once, which made them easy to get lost in, above al
 12. **Stacked setpoint lines.** Lines with the same value lie a line's width apart, ordered by the
     room's time-weighted mean setpoint of the day (`core/history.ts: stackOrder`): the lowest at
     the bottom, the warmest on top and drawn last, so lines that meet cross as little as possible.
+    Only lines with the same value at the same time share the space (`core/history.ts:
+    stackSegments`, one pass over time); a line alone lies exactly on its value. At first every
+    line kept one offset for the whole day, so the warmest line sat above its value even where
+    nothing met it. Accepted: where another room joins or leaves its value, a line steps by half
+    a line width or a whole one, though its own setpoint did not change.
     A tooltip opened by a touch stays until it or anything outside the chart is tapped.
 13. **No headings of their own.** The overview no longer shows "Heating" above its chips; like the
     editor, a card shows a title only when `title` is set (Home Assistant's card header). The
     editor names the chosen day in the week box's heading ("Week (Sunday)", "Week (Monday,
     today)") instead of above the chart, and its save status sits next to "?". The legend calls
     the glow just "heating".
+14. **Events and numbers in plain words.** An event starts with the room's name and says what
+    happened ("Salon: set to 20.5°", "Salon: back to the plan (the plan changed)"); a device is
+    named only in a room with several, by its name in Home Assistant (its entity ID only when it
+    has no name). A setpoint change is not called manual: a valve's own window function makes
+    them too. An event of a kind the cards do not know shows its type. The day's numbers have
+    plain column names ("Heating time", "Times heated", "Avg. distance from setpoint", "Off-plan
+    changes"). A friend of the maintainer found the cards hard to read for people who are not
+    technical; this is the first, cheapest step.

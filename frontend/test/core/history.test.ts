@@ -5,6 +5,7 @@ import {
   heatingBands,
   meanSetpoint,
   stackOrder,
+  stackSegments,
   clipIntervals,
   dayBounds,
   heatingMinutes,
@@ -180,6 +181,86 @@ describe("stacking setpoint lines", () => {
       { key: "cool too", segments: [segment(0, 10, 180)] },
     ];
     expect(stackOrder(rows).map((r) => r.key)).toEqual(["none", "cool", "cool too", "warm"]);
+  });
+
+  it("spreads only equal setpoints; a line alone lies on its value", () => {
+    // All at 18 °C until 50; then "warm" is alone at 22 °C and the other two stay together.
+    const rows = [
+      { key: "warm", segments: [segment(0, 50, 180), segment(50, 100, 220)] },
+      { key: "cool", segments: [segment(0, 100, 180)] },
+      { key: "cool too", segments: [segment(0, 100, 180)] },
+    ];
+    const shifts = stackSegments(rows).map(({ row, segments }) => [
+      row.key,
+      segments.map((s) => [s.start, s.end, s.tenths, s.shift]),
+    ]);
+    expect(shifts).toEqual([
+      [
+        "cool",
+        [
+          [0, 50, 180, -1],
+          [50, 100, 180, -0.5],
+        ],
+      ],
+      [
+        "cool too",
+        [
+          [0, 50, 180, 0],
+          [50, 100, 180, 0.5],
+        ],
+      ],
+      [
+        "warm",
+        [
+          [0, 50, 180, 1],
+          [50, 100, 220, 0],
+        ],
+      ],
+    ]);
+  });
+
+  it("shares space only while rows overlap in time, also with boundaries that do not line up", () => {
+    const rows = [
+      // Known only from 20 to 70.
+      { key: "short", segments: [segment(20, 70, 200)] },
+      { key: "long", segments: [segment(0, 45, 200), { ...segment(45, 100, 200), planned: true }] },
+    ];
+    const lines = Object.fromEntries(
+      stackSegments(rows).map(({ row, segments }) => [
+        row.key,
+        segments.map((s) => [s.start, s.end, s.planned, s.shift]),
+      ]),
+    );
+    expect(lines).toEqual({
+      // Another row's cut at 45 changes nothing for it: one piece.
+      short: [[20, 70, false, -0.5]],
+      // The future part stays a piece of its own even where its place does not change.
+      long: [
+        [0, 20, false, 0],
+        [20, 45, false, 0.5],
+        [45, 70, true, 0.5],
+        [70, 100, true, 0],
+      ],
+    });
+  });
+
+  it("joins pieces that keep their place, and keeps gaps and manual stretches apart", () => {
+    const manual = { ...segment(30, 60, 200), manual: true };
+    const rows = [
+      // Its own cuts at 30 and 60, and another row's at 20, split nothing visible.
+      {
+        key: "a",
+        segments: [segment(0, 30, 200), manual, segment(60, 80, null), segment(80, 90, 200)],
+      },
+      { key: "b", segments: [segment(0, 20, 150), segment(20, 90, 160)] },
+    ];
+    const [, a] = stackSegments(rows);
+    expect(a?.segments.map((s) => [s.start, s.end, s.tenths, s.manual, s.shift])).toEqual([
+      [0, 30, 200, false, 0],
+      [30, 60, 200, true, 0],
+      [60, 80, null, false, 0],
+      [80, 90, 200, false, 0],
+    ]);
   });
 });
 

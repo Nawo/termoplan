@@ -111,8 +111,8 @@ One day (the last week, today or tomorrow; chosen under the chart) of the rooms 
 chips above the chart, on one time axis: the setpoint as a thick line (dashed where it was set by hand), the
 measured temperature as a thin line, and heating as a background in the room's colour (rooms
 heating at once share its height). Until "now" the setpoint is what the device had, afterwards the
-plan. Under the chart: each room's numbers for the day (heating time, heating starts, average
-distance from the setpoint, manual changes) and the day's events. History comes from the
+plan. Under the chart: each room's numbers for the day (heating time, times heated, average
+distance from the setpoint, changes away from the plan) and the day's events. History comes from the
 recorder.
 
 ## Development

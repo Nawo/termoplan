@@ -118,7 +118,7 @@ przyciskami nad wykresem, na jednej osi czasu: zadana jako gruba linia (przerywa
 ręcznie), temperatura zmierzona jako cienka linia, a grzanie jako tło w kolorze pomieszczenia
 (pomieszczenia grzejące naraz dzielą się jego wysokością). Do „teraz” zadana to nastawa
 urządzenia, dalej plan. Pod wykresem: liczby dnia dla każdego pomieszczenia (czas grzania,
-załączenia, średnia odległość od zadanej, ręczne zmiany) i zdarzenia dnia. Historia pochodzi z
+włączenia grzania, średnia odległość od zadanej, zmiany poza planem) i zdarzenia dnia. Historia pochodzi z
 recordera.
 
 ## Rozwój

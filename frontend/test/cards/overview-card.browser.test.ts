@@ -57,6 +57,8 @@ async function mount(
     width?: number;
     historyError?: string;
     officeName?: string;
+    /** The office's climate entities (one by default). */
+    officeClimate?: string[];
     /** A room's history in the reply; undefined leaves the room out. */
     history?: (key: string, start: number, end: number) => Record<string, unknown> | undefined;
     states?: Record<string, HassEntity>;
@@ -124,8 +126,12 @@ async function mount(
     info: {
       ...INFO2,
       rooms: INFO2.rooms.map((r) =>
-        r.key === "biuro" && options.officeName !== undefined
-          ? { ...r, name: options.officeName }
+        r.key === "biuro"
+          ? {
+              ...r,
+              name: options.officeName ?? r.name,
+              climate: options.officeClimate ?? r.climate,
+            }
           : r,
       ),
     },
@@ -338,14 +344,15 @@ describe("numbers and events", () => {
       );
     // Both rooms have seven events; the newest come first.
     expect(listed()).toHaveLength(8);
-    expect(listed()[0]).toBe("12:00 Salon: Powrót do planu: naciśnięto „Wróć do planu”");
+    expect(listed()[0]).toBe("12:00 Salon: powrót do planu (naciśnięto „Wróć do planu”)");
     const more = must(root.querySelector<HTMLButtonElement>(".more"));
     expect(more.textContent.trim()).toBe("Pokaż wszystkie (14)");
 
     more.click();
     await settle(card);
     expect(listed()).toHaveLength(14);
-    expect(listed().at(-1)).toBe("07:00 Biuro: Zmiana zadanej na climate.salon: z 21,0° na 23,0°");
+    // A room with one device needs no device name, and never an entity ID.
+    expect(listed().at(-1)).toBe("07:00 Biuro: zmiana zadanej z 21,0° na 23,0°");
     expect(more.textContent.trim()).toBe("Pokaż mniej");
   });
 
@@ -454,6 +461,7 @@ describe("edge cases", () => {
                 event(4, "override_ended", { reason: "who knows" }),
                 event(6, "override_ended", {}),
                 event(5, "manual_change", { entity_id: "climate.salon" }),
+                event(7, "window_opened", {}),
               ],
             }
           : { ...roomHistory(start, end), events: [] },
@@ -461,14 +469,69 @@ describe("edge cases", () => {
     const texts = [...root.querySelectorAll(".events li")].map((li) =>
       li.textContent.replace(/\s+/g, " ").trim(),
     );
-    // The room's name is for screen readers; on screen the dot's colour stands for it.
     expect(texts).toEqual([
-      "06:00Salon: Powrót do planu:",
-      "05:00Salon: Zmiana zadanej na climate.salon: z — na —",
-      "04:00Salon: Powrót do planu:",
-      "03:00Salon: Wyłączono sterowanie",
-      "02:00Salon: Włączono sterowanie",
-      "01:00Salon: Zmieniono plan",
+      // A kind these cards do not know yet is shown by its name.
+      "07:00Salon: window_opened",
+      // Without a known reason, nothing dangles after "back to the plan".
+      "06:00Salon: powrót do planu",
+      "05:00Salon: zmiana zadanej z — na —",
+      "04:00Salon: powrót do planu",
+      "03:00Salon: wyłączono sterowanie",
+      "02:00Salon: włączono sterowanie",
+      "01:00Salon: zmieniono plan",
+    ]);
+  });
+
+  it("names the device of a room with several, by its name in Home Assistant", async () => {
+    const event = (id: number, type: string, data: Record<string, unknown>) => ({
+      id,
+      at: new Date(DAY_START + id * H).toISOString(),
+      room: "biuro",
+      type,
+      data,
+    });
+    const { root } = await mount({
+      officeClimate: ["climate.biuro", "climate.biuro_okno"],
+      states: {
+        "climate.biuro_okno": {
+          entity_id: "climate.biuro_okno",
+          state: "heat",
+          attributes: { friendly_name: "Głowica przy oknie" },
+        },
+        "climate.biuro": {
+          entity_id: "climate.biuro",
+          state: "heat",
+          attributes: { friendly_name: "" },
+        },
+      },
+      history: (key, start, end) => ({
+        ...roomHistory(start, end),
+        events:
+          key === "biuro"
+            ? [
+                event(1, "command", {
+                  entity_id: "climate.biuro_okno",
+                  tenths: 210,
+                  hvac_mode: "heat",
+                }),
+                event(2, "command_failed", {
+                  entity_id: "climate.biuro",
+                  tenths: 180,
+                  reason: "limited",
+                }),
+                event(3, "schedule_changed", {}),
+              ]
+            : [],
+      }),
+    });
+    const texts = [...root.querySelectorAll(".events li")].map((li) =>
+      li.textContent.replace(/\s+/g, " ").trim(),
+    );
+    expect(texts).toEqual([
+      "03:00Biuro: zmieniono plan",
+      // Without a name in Home Assistant, the entity ID is all there is.
+      "02:00Biuro: wstrzymano polecenia (climate.biuro): za dużo w ciągu godziny",
+      "01:00Biuro: ustawiono 21,0° (Głowica przy oknie) i włączono grzanie",
     ]);
   });
 
@@ -586,6 +649,33 @@ describe("layout", () => {
         .filter((e) => e.getBoundingClientRect().right > right + 0.5)
         .map((e) => e.tagName);
       expect(overflowing).toEqual([]);
+    });
+  }
+
+  for (const width of [300, 900]) {
+    it(`wraps a long room name in the day's numbers at ${String(width)} px`, async () => {
+      const { card, root } = await mount({
+        width,
+        officeName: "Pokój gościnny na poddaszu od strony ogrodu",
+      });
+      await vi.advanceTimersByTimeAsync(50);
+      await settle(card);
+      // Text running out of a cell does not move the cell's box; compare scroll widths too.
+      const spilling = [...root.querySelectorAll<HTMLElement>(".stats th, .stats td")].filter(
+        (cell) => cell.scrollWidth > cell.clientWidth + 1,
+      );
+      expect(spilling).toEqual([]);
+      expect(overlaps(root.querySelectorAll(".stats th, .stats td"))).toEqual([]);
+      const [stats, events] = [...root.querySelectorAll(".below > .box")].map((box) =>
+        box.getBoundingClientRect(),
+      );
+      const table = must(root.querySelector(".stats")).getBoundingClientRect();
+      expect(table.right).toBeLessThanOrEqual((stats?.right ?? 0) + 0.5);
+      // Side by side on wide cards, stacked on narrow ones: never across the events.
+      expect(
+        overlaps([must(root.querySelector(".stats")), ...root.querySelectorAll(".events")]),
+      ).toEqual([]);
+      expect(events).toBeDefined();
     });
   }
 });

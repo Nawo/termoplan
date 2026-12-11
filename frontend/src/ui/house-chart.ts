@@ -23,7 +23,9 @@ import {
   heatingBands,
   type Interval,
   type Reading,
-  stackOrder,
+  type StackedLine,
+  type StackedSegment,
+  stackSegments,
   stepAt,
   timeTicks,
 } from "../core/history";
@@ -72,6 +74,8 @@ export class HouseChart extends LitElement {
   /** The tooltip was opened by a touch; it stays until dismissed. */
   @state() private touched = false;
   #observer: ResizeObserver | undefined;
+  /** The stacked lines of the last `rows`: moving the pointer redraws, it does not restack. */
+  #stacked: { rows: readonly HouseRow[]; lines: StackedLine<HouseRow>[] } | undefined;
 
   static override styles = [
     tokens,
@@ -277,7 +281,6 @@ export class HouseChart extends LitElement {
     for (let v = low; v <= high; v += step) {
       valueTicks.push(v);
     }
-    const count = this.rows.length;
     return html`<svg
       viewBox="0 0 ${width} ${height}"
       width=${width}
@@ -311,16 +314,16 @@ export class HouseChart extends LitElement {
         ) => svg`<path class="measured" d=${measuredPath(row.measured, Math.min(this.end, this.dataEnd), x, y)}
             fill="none" style="stroke:${row.color}" stroke-width="1.2" stroke-linejoin="round"></path>`,
       )}
-      ${stackOrder(this.rows).map((row, rank) => {
+      ${this.#stackedLines().map(({ row, segments }) => {
         // Equal setpoints lie next to each other, a line apart: the lowest mean at the bottom,
-        // the highest on top (drawn last).
-        const offset = ((count - 1) / 2 - rank) * LINE_WIDTH;
-        return svg`<path class="setpoint" data-key=${row.key} d=${linePath(row.segments, x, (v) => y(v) + offset)} fill="none"
+        // the highest on top (drawn last). A line alone lies on its value.
+        const at = (tenths: number, shift: number) => y(tenths) - shift * LINE_WIDTH;
+        return svg`<path class="setpoint" data-key=${row.key} d=${linePath(segments, x, at)} fill="none"
             style="stroke:${row.color}" stroke-width=${LINE_WIDTH} stroke-linejoin="round"></path>
-          ${row.segments.flatMap((s) =>
+          ${segments.flatMap((s) =>
             s.manual && s.tenths !== null
               ? [
-                  svg`<line x1=${x(s.start)} x2=${x(s.end)} y1=${y(s.tenths) + offset} y2=${y(s.tenths) + offset}
+                  svg`<line x1=${x(s.start)} x2=${x(s.end)} y1=${at(s.tenths, s.shift)} y2=${at(s.tenths, s.shift)}
                 style="stroke:var(--tp-surface)" stroke-width="1.6" stroke-dasharray="4 4"></line>`,
                 ]
               : [],
@@ -403,6 +406,13 @@ export class HouseChart extends LitElement {
     return Math.min(this.end - 1, Math.max(this.start, at));
   }
 
+  #stackedLines(): StackedLine<HouseRow>[] {
+    if (this.#stacked?.rows !== this.rows) {
+      this.#stacked = { rows: this.rows, lines: stackSegments(this.rows) };
+    }
+    return this.#stacked.lines;
+  }
+
   #onPointer = (event: PointerEvent): void => {
     this.pointer = this.#instantAt(event);
   };
@@ -455,21 +465,21 @@ function measuredPath(readings: readonly Reading[], until: number, x: Scale, y: 
 
 /** A step path that breaks where the value is unknown. */
 function linePath(
-  segments: readonly DisplaySegment[],
+  segments: readonly StackedSegment[],
   x: Scale,
-  y: (tenths: number) => number,
+  y: (tenths: number, shift: number) => number,
 ): string {
   let path = "";
-  let previous: number | null = null;
+  let open = false;
   for (const s of segments) {
     if (s.tenths === null) {
-      previous = null;
+      open = false;
       continue;
     }
-    path +=
-      previous === null ? `M${round(x(s.start))},${round(y(s.tenths))}` : `V${round(y(s.tenths))}`;
+    const level = round(y(s.tenths, s.shift));
+    path += open ? `V${level}` : `M${round(x(s.start))},${level}`;
     path += `H${round(x(s.end))}`;
-    previous = s.tenths;
+    open = true;
   }
   return path;
 }
