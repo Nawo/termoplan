@@ -50,19 +50,23 @@ explanation was on screen at once, which made them easy to get lost in, above al
    mockup, which had no heating glow on the chips.
 10. **Accessibility and requests.** The day buttons are a group of toggle buttons, not tabs. An
     event shows its room's name (decision 14), not only its colour. The chart's tooltip is not a
-    live region (it follows the pointer; the room chips and the table carry the values). A failed history request is retried
-    like today's data; a past day is fetched once, and a future day (only the plan) again only
-    when a revision changes it. The setpoint line ends at the server's "now", like the
-    measurements.
+    live region (it follows the pointer; the room chips and the table carry the values). A failed
+    history request is retried like today's data; a past day is fetched once, and a future day
+    (only the plan) again only when a revision changes it. The setpoint line ends at the server's
+    "now", like the measurements.
 11. **The whole frontend is held to full coverage**, components included, like the Python code.
 12. **Stacked setpoint lines.** Lines with the same value lie a line's width apart, ordered by the
     room's time-weighted mean setpoint of the day (`core/history.ts: stackOrder`): the lowest at
     the bottom, the warmest on top and drawn last, so lines that meet cross as little as possible.
-    Only lines with the same value at the same time share the space (`core/history.ts:
-    stackSegments`, one pass over time); a line alone lies exactly on its value. At first every
-    line kept one offset for the whole day, so the warmest line sat above its value even where
-    nothing met it. Accepted: where another room joins or leaves its value, a line steps by half
-    a line width or a whole one, though its own setpoint did not change.
+    A line keeps one place for as long as its own value lasts (`core/history.ts:
+    stackSegments`), so it steps only where its own setpoint changes. It lies just above the lines
+    of lower stack order that it meets at its value; lines that meet, directly or through others,
+    are centred on the value, and a line that meets no other lies exactly on it. Overlaps shorter
+    than five minutes (`STACK_MIN_OVERLAP`: late device reports) do not count. 1.0.0 gave each
+    line one offset for the whole day (the warmest sat above its value even when alone); 1.0.1
+    spread only the lines equal at each moment, which made the others step whenever one came or
+    left. Accepted now: after one of several lines leaves, the others stay where they were, up to
+    a line width or so off centre.
     A tooltip opened by a touch stays until it or anything outside the chart is tapped.
 13. **No headings of their own.** The overview no longer shows "Heating" above its chips; like the
     editor, a card shows a title only when `title` is set (Home Assistant's card header). The

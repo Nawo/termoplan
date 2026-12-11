@@ -183,83 +183,181 @@ describe("stacking setpoint lines", () => {
     expect(stackOrder(rows).map((r) => r.key)).toEqual(["none", "cool", "cool too", "warm"]);
   });
 
-  it("spreads only equal setpoints; a line alone lies on its value", () => {
-    // All at 18 °C until 50; then "warm" is alone at 22 °C and the other two stay together.
-    const rows = [
-      { key: "warm", segments: [segment(0, 50, 180), segment(50, 100, 220)] },
-      { key: "cool", segments: [segment(0, 100, 180)] },
-      { key: "cool too", segments: [segment(0, 100, 180)] },
-    ];
-    const shifts = stackSegments(rows).map(({ row, segments }) => [
-      row.key,
-      segments.map((s) => [s.start, s.end, s.tenths, s.shift]),
-    ]);
-    expect(shifts).toEqual([
-      [
-        "cool",
-        [
-          [0, 50, 180, -1],
-          [50, 100, 180, -0.5],
-        ],
-      ],
-      [
-        "cool too",
-        [
-          [0, 50, 180, 0],
-          [50, 100, 180, 0.5],
-        ],
-      ],
-      [
-        "warm",
-        [
-          [0, 50, 180, 1],
-          [50, 100, 220, 0],
-        ],
-      ],
-    ]);
-  });
+  const minutes = (start: number, end: number, tenths: number | null) =>
+    segment(start * M, end * M, tenths);
 
-  it("shares space only while rows overlap in time, also with boundaries that do not line up", () => {
+  it("keeps a line's place while its value lasts: no step when another line comes or goes", () => {
+    // "a" and "b" hold 19 °C all day; "c" joins them from 30 to 60, then leaves for 20 °C.
     const rows = [
-      // Known only from 20 to 70.
-      { key: "short", segments: [segment(20, 70, 200)] },
-      { key: "long", segments: [segment(0, 45, 200), { ...segment(45, 100, 200), planned: true }] },
+      { key: "a", segments: [minutes(0, 100, 190)] },
+      { key: "b", segments: [minutes(0, 100, 190)] },
+      { key: "c", segments: [minutes(0, 30, 210), minutes(30, 60, 190), minutes(60, 100, 200)] },
     ];
-    const lines = Object.fromEntries(
+    const shifts = Object.fromEntries(
       stackSegments(rows).map(({ row, segments }) => [
         row.key,
-        segments.map((s) => [s.start, s.end, s.planned, s.shift]),
+        segments.map((s) => [s.start / M, s.end / M, s.shift]),
       ]),
     );
-    expect(lines).toEqual({
-      // Another row's cut at 45 changes nothing for it: one piece.
-      short: [[20, 70, false, -0.5]],
-      // The future part stays a piece of its own even where its place does not change.
-      long: [
-        [0, 20, false, 0],
-        [20, 45, false, 0.5],
-        [45, 70, true, 0.5],
-        [70, 100, true, 0],
+    expect(shifts).toEqual({
+      // One place each for the whole day, whether "c" is there or not.
+      a: [[0, 100, -1]],
+      b: [[0, 100, 0]],
+      // Alone at 21 °C and at 20 °C, so exactly on those values.
+      c: [
+        [0, 30, 0],
+        [30, 60, 1],
+        [60, 100, 0],
       ],
     });
   });
 
-  it("joins pieces that keep their place, and keeps gaps and manual stretches apart", () => {
-    const manual = { ...segment(30, 60, 200), manual: true };
+  it("lays a line that never meets another on its value; one that met keeps its place", () => {
+    // All at 18 °C until 50; then "warm" is alone at 22 °C, the other two stay at 18 °C.
     const rows = [
-      // Its own cuts at 30 and 60, and another row's at 20, split nothing visible.
+      { key: "warm", segments: [minutes(0, 50, 180), minutes(50, 100, 220)] },
+      { key: "cool", segments: [minutes(0, 100, 180)] },
+      { key: "cool too", segments: [minutes(0, 100, 180)] },
+    ];
+    const shifts = stackSegments(rows).map(({ row, segments }) => [
+      row.key,
+      segments.map((s) => s.shift),
+    ]);
+    expect(shifts).toEqual([
+      ["cool", [-1]],
+      ["cool too", [0]],
+      ["warm", [1, 0]],
+    ]);
+  });
+
+  it("joins a line's pieces at one value into one place, and separates places by gaps", () => {
+    const rows = [
+      // Known only from 20 to 70.
+      { key: "short", segments: [minutes(20, 70, 200)] },
+      // Planned from 45 on, still the same value: one place for both pieces.
+      { key: "long", segments: [minutes(0, 45, 200), { ...minutes(45, 75, 200), planned: true }] },
+      // Back at 20 °C after a gap, when nothing else is there: alone again.
+      {
+        key: "later",
+        segments: [minutes(0, 10, 200), minutes(10, 80, null), minutes(80, 90, 200)],
+      },
+    ];
+    const lines = Object.fromEntries(
+      stackSegments(rows).map(({ row, segments }) => [
+        row.key,
+        segments.map((s) => [s.start / M, s.end / M, s.planned, s.shift]),
+      ]),
+    );
+    expect(lines).toEqual({
+      short: [[20, 70, false, -1]],
+      long: [
+        [0, 45, false, 0],
+        [45, 75, true, 0],
+      ],
+      later: [
+        [0, 10, false, 1],
+        [10, 80, false, 0],
+        [80, 90, false, 0],
+      ],
+    });
+  });
+
+  it("keeps every segment as it is, gaps and manual stretches included", () => {
+    const manual = { ...minutes(30, 60, 200), manual: true };
+    const rows = [
       {
         key: "a",
-        segments: [segment(0, 30, 200), manual, segment(60, 80, null), segment(80, 90, 200)],
+        segments: [minutes(0, 30, 200), manual, minutes(60, 80, null), minutes(80, 90, 200)],
       },
-      { key: "b", segments: [segment(0, 20, 150), segment(20, 90, 160)] },
+      { key: "b", segments: [minutes(0, 20, 150), minutes(20, 90, 160)] },
     ];
     const [, a] = stackSegments(rows);
-    expect(a?.segments.map((s) => [s.start, s.end, s.tenths, s.manual, s.shift])).toEqual([
+    expect(a?.segments.map((s) => [s.start / M, s.end / M, s.tenths, s.manual, s.shift])).toEqual([
       [0, 30, 200, false, 0],
       [30, 60, 200, true, 0],
       [60, 80, null, false, 0],
       [80, 90, 200, false, 0],
+    ]);
+  });
+  it("spreads a line only as far as the lines it really meets", () => {
+    // The hall holds 20 °C all day; four rooms pass through 20 °C one after another.
+    const rooms = [210, 220, 230, 240].map((other, i) => ({
+      key: `room ${String(i)}`,
+      segments: [
+        ...(i > 0 ? [minutes(0, i * 100, other)] : []),
+        minutes(i * 100, i * 100 + 50, 200),
+        minutes(i * 100 + 50, 600, other),
+      ],
+    }));
+    const lines = stackSegments([{ key: "hall", segments: [minutes(0, 600, 200)] }, ...rooms]);
+    const shifts = Object.fromEntries(
+      lines.map(({ row, segments }) => [row.key, segments.map((s) => [s.tenths, s.shift])]),
+    );
+    // Never more than two at 20 °C at once: half a line width either way, not four rooms' worth.
+    expect(shifts["hall"]).toEqual([[200, -0.5]]);
+    expect(shifts["room 0"]).toEqual([
+      [200, 0.5],
+      [210, 0],
+    ]);
+    expect(shifts["room 3"]).toEqual([
+      [240, 0],
+      [200, 0.5],
+      [240, 0],
+    ]);
+  });
+
+  it("does not count lines that only touch, or overlap for a few minutes, as meeting", () => {
+    const rows = [
+      { key: "a", segments: [minutes(0, 30, 200), minutes(30, 60, 210)] },
+      // Starts where "a" leaves 20 °C.
+      { key: "b", segments: [minutes(0, 30, 190), minutes(30, 60, 200)] },
+      // At 20 °C two minutes before "b" leaves it: a late report, not a meeting.
+      { key: "c", segments: [minutes(0, 58, 220), minutes(58, 90, 200)] },
+    ];
+    const shifts = stackSegments(rows).flatMap(({ segments }) => segments.map((s) => s.shift));
+    expect(shifts).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("keeps a late report from stacking lines or pulling a line into a group", () => {
+    const keyed = (rows: { key: string; segments: ReturnType<typeof minutes>[] }[]) =>
+      Object.fromEntries(
+        stackSegments(rows).map(({ row, segments }) => [row.key, segments.map((s) => s.shift)]),
+      );
+    // "b" and "c" both meet the long line, but each other for two minutes only: one layer.
+    expect(
+      keyed([
+        { key: "long", segments: [minutes(0, 100, 200)] },
+        { key: "b", segments: [minutes(0, 30, 210), minutes(30, 60, 200), minutes(60, 100, 210)] },
+        { key: "c", segments: [minutes(0, 58, 220), minutes(58, 90, 200), minutes(90, 100, 220)] },
+      ]),
+    ).toEqual({ long: [-0.5], b: [0, 0.5, 0], c: [0, 0.5, 0] });
+    // "z" comes to 20 °C two minutes before the pair leaves it: it stays on the value.
+    expect(
+      keyed([
+        { key: "x", segments: [minutes(0, 50, 200), minutes(50, 100, 180)] },
+        { key: "y", segments: [minutes(0, 50, 200), minutes(50, 100, 190)] },
+        { key: "z", segments: [minutes(0, 48, 230), minutes(48, 100, 200)] },
+      ]),
+    ).toEqual({ x: [-0.5, 0], y: [0.5, 0], z: [0, 0] });
+  });
+
+  it("gives a line that comes back to a value its place there again", () => {
+    const lines = stackSegments([
+      { key: "long", segments: [minutes(0, 100, 200)] },
+      {
+        key: "back",
+        segments: [
+          minutes(0, 10, 220),
+          minutes(10, 30, 200),
+          minutes(30, 50, 210),
+          minutes(50, 70, 200),
+          minutes(70, 100, 220),
+        ],
+      },
+    ]);
+    expect(lines.map(({ segments }) => segments.map((s) => s.shift))).toEqual([
+      [-0.5],
+      [0, 0.5, 0, 0.5, 0],
     ]);
   });
 });

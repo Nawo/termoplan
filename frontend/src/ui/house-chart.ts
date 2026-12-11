@@ -316,7 +316,7 @@ export class HouseChart extends LitElement {
       )}
       ${this.#stackedLines().map(({ row, segments }) => {
         // Equal setpoints lie next to each other, a line apart: the lowest mean at the bottom,
-        // the highest on top (drawn last). A line alone lies on its value.
+        // the highest on top (drawn last). A line that meets no other lies on its value.
         const at = (tenths: number, shift: number) => y(tenths) - shift * LINE_WIDTH;
         return svg`<path class="setpoint" data-key=${row.key} d=${linePath(segments, x, at)} fill="none"
             style="stroke:${row.color}" stroke-width=${LINE_WIDTH} stroke-linejoin="round"></path>

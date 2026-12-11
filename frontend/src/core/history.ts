@@ -122,92 +122,107 @@ export function stackOrder<T extends { readonly segments: readonly DisplaySegmen
 
 /** A piece of a setpoint line and where it lies among equal setpoints, in line widths. */
 export interface StackedSegment extends DisplaySegment {
-  /** 0 for a line alone; equal lines are spread around their value, the first in stack order lowest. */
+  /**
+   * 0 for a line that meets no other at its value; lines that meet are spread around the value,
+   * the first in stack order lowest.
+   */
   readonly shift: number;
 }
 
-/** A row's setpoint line, cut into pieces that keep their place. */
+/** A row's setpoint line with each piece's place among equal setpoints. */
 export interface StackedLine<T> {
   readonly row: T;
   readonly segments: StackedSegment[];
 }
 
-interface Track<T> {
-  readonly row: T;
-  readonly pending: Iterator<DisplaySegment>;
-  current: IteratorResult<DisplaySegment>;
-  readonly segments: StackedSegment[];
+/**
+ * Lines that share a value for less than this do not count as meeting: devices report minutes
+ * apart, and on the chart such an overlap is a few pixels at most.
+ */
+export const STACK_MIN_OVERLAP = 5 * 60_000;
+
+/** A stretch of one row's line at one value, and the shift it keeps throughout. */
+interface Plateau {
+  readonly rank: number;
+  readonly tenths: number;
+  readonly start: number;
+  end: number;
+  shift: number;
 }
 
 /**
- * Each row's setpoint line, cut wherever any row's setpoint changes, with the shift that keeps
- * equal setpoints side by side. Only rows with the same value at the same time share the space,
- * so a line alone lies exactly on its value. The lines are returned in stack order
- * (`stackOrder`). One pass over time: rows' segments must be sorted and must not overlap, as
- * `houseSegments` makes them.
+ * Each row's setpoint line with the shift that keeps equal setpoints side by side. A line keeps
+ * its place for as long as its own value lasts, so it steps only where its setpoint changes, never
+ * because another line comes or goes. A line lies above every line of lower stack order
+ * (`stackOrder`) that it meets at its value (for longer than `STACK_MIN_OVERLAP`); the places of
+ * lines that meet, directly or through others, are centred on the value, and a line that meets no
+ * other lies exactly on it. The lines are returned in stack order. Each row's segments must be in
+ * time order and must not overlap, as `houseSegments` makes them.
  */
 export function stackSegments<T extends { readonly segments: readonly DisplaySegment[] }>(
   rows: readonly T[],
 ): StackedLine<T>[] {
-  const tracks: Track<T>[] = stackOrder(rows).map((row) => {
-    const pending = row.segments[Symbol.iterator]();
-    return { row, pending, current: pending.next(), segments: [] };
-  });
-  const cuts = [...new Set(rows.flatMap((row) => row.segments.flatMap((s) => [s.start, s.end])))];
-  cuts.sort((a, b) => a - b);
-  let from: number | null = null;
-  for (const to of cuts) {
-    if (from !== null) {
-      const start = from;
-      const equal = new Map<number, { track: Track<T>; segment: DisplaySegment }[]>();
-      for (const track of tracks) {
-        const segment = segmentAt(track, start);
-        if (segment?.tenths === null) {
-          addPiece(track, segment, start, to, 0);
-        } else if (segment !== undefined) {
-          const group = equal.get(segment.tenths) ?? [];
-          group.push({ track, segment });
-          equal.set(segment.tenths, group);
-        }
-      }
-      for (const group of equal.values()) {
-        group.forEach(({ track, segment }, i) => {
-          addPiece(track, segment, start, to, i - (group.length - 1) / 2);
-        });
+  const lines = stackOrder(rows).map((row, rank) => {
+    const plateaus: Plateau[] = [];
+    for (const s of row.segments) {
+      const last = plateaus.at(-1);
+      if (s.tenths !== null && last?.end === s.start && last.tenths === s.tenths) {
+        last.end = s.end;
+      } else if (s.tenths !== null) {
+        plateaus.push({ rank, tenths: s.tenths, start: s.start, end: s.end, shift: 0 });
       }
     }
-    from = to;
+    return { row, plateaus };
+  });
+  // Plateaus at one value that meet, directly or through others, are centred together.
+  const all = lines.flatMap((line) => line.plateaus);
+  all.sort((a, b) => a.tenths - b.tenths || a.start - b.start);
+  let cluster: Plateau[] = [];
+  let until = Number.NEGATIVE_INFINITY;
+  for (const plateau of all) {
+    if (plateau.tenths !== cluster[0]?.tenths || until - plateau.start <= STACK_MIN_OVERLAP) {
+      spread(cluster);
+      cluster = [];
+      until = Number.NEGATIVE_INFINITY;
+    }
+    cluster.push(plateau);
+    until = Math.max(until, plateau.end);
   }
-  return tracks.map(({ row, segments }) => ({ row, segments }));
+  spread(cluster);
+  return lines.map(({ row, plateaus }) => {
+    // Segments and plateaus are both in time order: one pass pairs them up.
+    let next = 0;
+    const shiftOf = (s: DisplaySegment): number => {
+      let plateau = plateaus[next];
+      while (plateau !== undefined && plateau.end <= s.start) {
+        next += 1;
+        plateau = plateaus[next];
+      }
+      return plateau !== undefined && plateau.start <= s.start ? plateau.shift : 0;
+    };
+    return { row, segments: row.segments.map((s) => ({ ...s, shift: shiftOf(s) })) };
+  });
 }
 
-/** The track's segment covering `at`, moving past the ones that ended (times only grow). */
-function segmentAt<T>(track: Track<T>, at: number): DisplaySegment | undefined {
-  while (!track.current.done && track.current.value.end <= at) {
-    track.current = track.pending.next();
-  }
-  return !track.current.done && track.current.value.start <= at ? track.current.value : undefined;
+/** Whether two plateaus at one value meet for long enough to need places of their own. */
+function meet(a: Plateau, b: Plateau): boolean {
+  return Math.min(a.end, b.end) - Math.max(a.start, b.start) > STACK_MIN_OVERLAP;
 }
 
-/** Appends a piece, joining it to the previous one when nothing about it changes. */
-function addPiece<T>(
-  track: Track<T>,
-  segment: DisplaySegment,
-  start: number,
-  end: number,
-  shift: number,
-): void {
-  const last = track.segments.at(-1);
-  if (
-    last?.end === start &&
-    last.tenths === segment.tenths &&
-    last.shift === shift &&
-    last.manual === segment.manual &&
-    last.planned === segment.planned
-  ) {
-    track.segments[track.segments.length - 1] = { ...last, end };
-  } else {
-    track.segments.push({ ...segment, start, end, shift });
+/**
+ * Places a cluster's plateaus in layers: each goes just above the highest one of lower stack
+ * order that it meets, so the spread is as wide as the lines that really meet, then the layers
+ * are centred on the value.
+ */
+function spread(cluster: readonly Plateau[]): void {
+  const placed: { plateau: Plateau; layer: number }[] = [];
+  for (const plateau of [...cluster].sort((a, b) => a.rank - b.rank || a.start - b.start)) {
+    const below = placed.filter((p) => meet(p.plateau, plateau)).map((p) => p.layer);
+    placed.push({ plateau, layer: Math.max(-1, ...below) + 1 });
+  }
+  const top = Math.max(0, ...placed.map((p) => p.layer));
+  for (const { plateau, layer } of placed) {
+    plateau.shift = layer - top / 2;
   }
 }
 

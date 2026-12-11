@@ -359,7 +359,8 @@ describe("day chart of the overview: stacking and touch", () => {
     const [cool, mid, warm] = paths.map(startY);
     expect(cool).toBeGreaterThan(mid ?? 0);
     expect(mid).toBeGreaterThan(warm ?? 0);
-    // After 05:00 every line is alone, so each lies exactly on its value's grid line.
+    // After 05:00 "warm" and "mid" never meet another line, so they lie exactly on their values;
+    // "cool" keeps the place it had among the three for as long as it stays at 18 °C.
     const gridY = (label: string) =>
       Number(
         [...root.querySelectorAll<SVGTextElement>("text.ax")]
@@ -368,10 +369,11 @@ describe("day chart of the overview: stacking and touch", () => {
       ) - 4;
     const lastLevel = (p: SVGPathElement | undefined) =>
       Number(/[V,]([\d.]+)H[\d.]+$/.exec(p?.getAttribute("d") ?? "")?.[1]);
-    // Before, the top and bottom lines kept a whole day's offset of a line width up or down.
     expect(lastLevel(paths[2])).toBeCloseTo(gridY("22°"), 0);
     expect(lastLevel(paths[1])).toBeCloseTo(gridY("20°"), 0);
-    expect(lastLevel(paths[0])).toBeCloseTo(gridY("18°"), 0);
+    // One straight line: no step where the others leave.
+    expect(paths[0]?.getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+H[\d.]+$/);
+    expect(cool).toBeCloseTo(gridY("18°") + 3, 0);
   });
 
   it("stacks the lines again only when the rows change, not on every pointer move", async () => {

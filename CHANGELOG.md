@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-11
+Calmer setpoint lines.
+
+### Fixed
+- Overview: setpoint lines no longer step when another room's line joins or leaves their value.
+  A line keeps its place for as long as its own setpoint lasts and moves aside only as far as
+  the lines it really meets; a line that meets no other still lies exactly on its value. Late
+  device reports (overlaps under five minutes) do not count as meeting.
+
 ## [1.0.1] - 2026-12-11
 Easier to read for everyone: events in plain words, and setpoint lines on their values.
 
