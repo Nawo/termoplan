@@ -6,6 +6,8 @@ options ("Configure") edit them. Every change reloads the entry; Home Assistant 
 
 from __future__ import annotations
 
+import logging
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -18,7 +20,7 @@ import probatio
 from .config import EMPTY_CONFIG, TermoplanConfig, parse_options
 from .const import DOMAIN
 from .frontend_files import async_register_frontend
-from .hub import DATA_HUB, TermoplanHub
+from .hub import DATA_HUB, TermoplanHub, async_resolve_time_zone
 from .storage import RuntimeStore, ScheduleStore
 from .websocket import async_register_websocket_commands
 
@@ -29,6 +31,9 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR, Platform.
 type TermoplanConfigEntry = ConfigEntry[TermoplanHub]
 
 
+_LOGGER = logging.getLogger(__name__)
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Create the hub, which outlives reloads of the entry (stores, card subscriptions)."""
     schedules = ScheduleStore(hass)
@@ -36,8 +41,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await schedules.async_load()
     await runtime.async_load()
     integration = await async_get_integration(hass, DOMAIN)
+    time_zone = await async_resolve_time_zone(hass)
+    if time_zone is None:
+        _LOGGER.error("Cannot load the time zone %s", hass.config.time_zone)
+        return False
     hass.data[DATA_HUB] = TermoplanHub(
-        hass, EMPTY_CONFIG, schedules, runtime, str(integration.version)
+        hass,
+        EMPTY_CONFIG,
+        schedules,
+        runtime,
+        version=str(integration.version),
+        time_zone=time_zone,
     )
     async_register_websocket_commands(hass)
     await async_register_frontend(hass)

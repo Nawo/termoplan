@@ -45,6 +45,15 @@ ISSUE_ENTITY_MISSING = "entity_missing"
 ISSUE_COMMAND_FAILED = "command_failed"
 
 
+async def async_resolve_time_zone(hass: HomeAssistant) -> ZoneInfo | None:
+    """The configured time zone, read without blocking the event loop.
+
+    `ZoneInfo(...)` reads the tz database from disk when the zone is not cached yet; Home
+    Assistant's helper does that in the executor. None for a zone it cannot load.
+    """
+    return await dt_util.async_get_time_zone(hass.config.time_zone)
+
+
 class TermoplanHub:
     """Configuration, stores, room engines and listeners."""
 
@@ -54,7 +63,9 @@ class TermoplanHub:
         config: TermoplanConfig,
         schedules: ScheduleStore,
         runtime: RuntimeStore,
+        *,
         version: str,
+        time_zone: ZoneInfo,
     ) -> None:
         """Create the hub; rooms start when the config entry is set up."""
         self.hass = hass
@@ -62,7 +73,7 @@ class TermoplanHub:
         self.config = config
         self.schedules = schedules
         self.runtime = runtime
-        self.time_zone = ZoneInfo(hass.config.time_zone)
+        self.time_zone = time_zone
         self.rooms: dict[str, RoomEngine] = {}
         # Per climate entity, kept across reloads (limits, holds, the last command).
         self.actuators: dict[str, Actuator] = {}
@@ -283,12 +294,12 @@ class TermoplanHub:
         for listener in list(self._listeners):
             listener(message)
 
-    @callback
-    def _async_core_config_updated(self, _event: HassEvent[Any]) -> None:
+    async def _async_core_config_updated(self, _event: HassEvent[Any]) -> None:
         # The unit system decides whether commands may go out at all, so re-check it first.
         self.async_check_static_issues()
-        time_zone = ZoneInfo(self.hass.config.time_zone)
-        if time_zone == self.time_zone:
+        time_zone = await async_resolve_time_zone(self.hass)
+        if time_zone is None or time_zone == self.time_zone:
+            # A zone that cannot be loaded keeps the last good one; core rejects such zones.
             for room in self.rooms.values():
                 room.async_reconcile(RefreshReason.CONFIG)
             return

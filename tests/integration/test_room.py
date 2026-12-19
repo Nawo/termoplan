@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -239,6 +240,24 @@ async def test_time_zone_change_moves_the_next_change(
     await hass.async_block_till_done()
 
     assert _value(hass, NEXT_CHANGE) == "2027-01-04T06:00:00+00:00"
+
+
+async def test_a_time_zone_that_cannot_be_loaded_keeps_the_last_one(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    freezer.move_to(START)
+    hub = await _with_schedule(hass)
+    zone = hub.time_zone
+    next_change = _value(hass, NEXT_CHANGE)
+
+    with patch(
+        "custom_components.termoplan.hub.async_resolve_time_zone", AsyncMock(return_value=None)
+    ):
+        await hass.config.async_update(time_zone="Europe/London")
+        await hass.async_block_till_done()
+
+    assert hub.time_zone is zone
+    assert _value(hass, NEXT_CHANGE) == next_change
 
 
 async def test_unrelated_core_config_update_keeps_the_plan(

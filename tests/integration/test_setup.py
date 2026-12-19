@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
@@ -119,6 +120,15 @@ async def test_yaml_is_ignored_with_a_hint(
 
     assert "termoplan" in caplog.text
     assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+async def test_setup_fails_clearly_without_a_loadable_time_zone(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    with patch("custom_components.termoplan.async_resolve_time_zone", AsyncMock(return_value=None)):
+        assert not await async_setup_component(hass, DOMAIN, {})
+
+    assert "Cannot load the time zone" in caplog.text
 
 
 async def test_devices_of_removed_rooms_are_removed(

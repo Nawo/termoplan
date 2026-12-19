@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-19
+Fixes from the Home Assistant community store review.
+
+### Fixed
+- The time zone is loaded without blocking Home Assistant's event loop, at start-up and when
+  the core configuration changes. A zone that cannot be loaded stops the set-up with a clear
+  error instead of an exception, and on a later change keeps the last good zone.
+- Diagnostics mask Home Assistant user ids (schedule revisions and events).
+
+### Changed
+- Development pins Python 3.14, the version Home Assistant 2026.12 runs on (`.python-version`).
+
 ## [1.0.2] - 2026-12-11
 Calmer setpoint lines.
 

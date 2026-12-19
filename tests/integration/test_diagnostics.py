@@ -27,6 +27,11 @@ async def test_diagnostics_cover_rooms_devices_and_events(
     assert data["version"] == VERSION
     assert data["rooms"]["salon"]["planned"] == 180
     assert data["revisions"]["salon"][0]["rev"] == 1
+    # Home Assistant user ids never leave in the downloaded file.
+    assert data["revisions"]["salon"][0]["user_id"] == "**REDACTED**"
+    changed = next(e for e in data["events"] if e["type"] == "schedule_changed")
+    assert changed["data"]["user_id"] == "**REDACTED**"
+    assert "'u'" not in repr(data)
     assert data["devices"] == {
         SALON: {
             "state": "heat",
