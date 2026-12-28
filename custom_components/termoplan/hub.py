@@ -12,9 +12,10 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from homeassistant.auth.models import User
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, UnitOfTemperature
 from homeassistant.core import Event as HassEvent, HomeAssistant, callback
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
@@ -167,6 +168,19 @@ class TermoplanHub:
         """Return whether ``user`` may change schedules."""
         return self.config.edit_permission is EditPermission.ALL_USERS or user.is_admin
 
+    def can_control(self, user: User, room: str) -> bool:
+        """Return whether ``user`` may switch a room's control from the cards.
+
+        Both rules apply: the one for editing plans, and Home Assistant's permission to control
+        the room's Control switch entity, so the cards never allow more than the entity does.
+        """
+        entity_id = er.async_get(self.hass).async_get_entity_id("switch", DOMAIN, f"{room}_control")
+        return (
+            self.can_edit(user)
+            and entity_id is not None
+            and user.permissions.check_entity(entity_id, POLICY_CONTROL)
+        )
+
     @callback
     def async_set_schedule(
         self, room: str, week: Week, *, base_rev: int, user_id: str | None
@@ -194,9 +208,14 @@ class TermoplanHub:
     def async_set_control(self, room: str, *, enabled: bool, user_id: str | None) -> None:
         """Switch control of a room on or off (no effect while observation only is on).
 
+        Switching to the state the room already has changes and logs nothing.
+
         Raises:
             KeyError: The room is not configured.
         """
+        engine = self.rooms[room]
+        if self.runtime.control(room) == enabled:
+            return
         self.runtime.set_control(room, enabled=enabled)
         self.async_log_event(
             EventType.CONTROL_CHANGED,
@@ -204,7 +223,7 @@ class TermoplanHub:
             {"enabled": enabled, "user_id": user_id},
             dt_util.utcnow(),
         )
-        self.rooms[room].async_reconcile(RefreshReason.CONTROL)
+        engine.async_reconcile(RefreshReason.CONTROL)
         self.async_room_updated(room)
 
     @callback

@@ -12,10 +12,11 @@ Returns the configuration and the caller's permissions.
 ```json
 {
   "api_version": 1,
-  "version": "1.0.3",
+  "version": "1.1.0",
   "observation_only": true,
   "edit_permission": "all_users",
   "can_edit": true,
+  "can_control": ["salon"],
   "time_zone": "Europe/Warsaw",
   "outdoor_temperature": "sensor.outside",
   "rooms": [
@@ -77,6 +78,20 @@ plan.
 
 Saves by the same user within two minutes of the previous revision replace it (autosave while
 editing); the revision number still increases.
+
+## `termoplan/control/set`
+
+```json
+{ "type": "termoplan/control/set", "room": "salon", "enabled": true }
+```
+
+Switches a room's control on or off, with the same effect as its **Control** switch entity (same
+state, same `control_changed` log entry). Allowed when the user may edit plans (`can_edit`) and
+Home Assistant lets the user control the room's switch entity; `info.can_control` lists the rooms
+this holds for. The room's `room` event with the new state is sent before the result
+`{ "control": true }`. Asking for the state the room already has changes and logs nothing.
+Errors: `unknown_room`, then `unauthorized`. Added in 1.1.0 together with `can_control`, which
+integrations before it do not send; the API version stays 1, as older clients keep working.
 
 ## `termoplan/events`
 

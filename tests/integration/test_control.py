@@ -451,6 +451,22 @@ async def test_switching_control_on_applies_the_plan(
     assert _data(hub, "command")[-1]["reason"] == "control"
 
 
+async def test_switching_control_on_twice_sets_the_valve_once(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # The card and the switch entity both end in async_set_control; a second "on" (another
+    # browser, a quick second click) must not command the valve again or log another change.
+    hub, valves = await _setup(hass, freezer, control=False)
+    await _to_six(hass, freezer)
+
+    for _ in range(2):
+        hub.async_set_control("salon", enabled=True, user_id="user-1")
+        await _advance(hass, freezer, COMMAND_SETTLE)
+
+    assert valves.sent_to(VALVE) == [21.0]
+    assert len(_data(hub, "control_changed")) == 1
+
+
 async def _run(hass: HomeAssistant, freezer: FrozenDateTimeFactory, total: timedelta) -> None:
     """Let time pass in 10-second steps, so timers and fake reports fire in time order."""
     step = timedelta(seconds=10)

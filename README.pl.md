@@ -59,7 +59,8 @@ potwierdzało nastawy.
 ## Sterowanie
 Termoplan ustawia termostaty pomieszczenia tylko wtedy, gdy **Tylko obserwuj** jest wyłączone
 (Konfiguruj → Ustawienia ogólne; domyślnie wyłączone) **i** przełącznik **Sterowanie**
-pomieszczenia jest włączony (w nowym pomieszczeniu jest wyłączony).
+pomieszczenia jest włączony (w nowym pomieszczeniu jest wyłączony). Przełącznik jest na
+urządzeniu pomieszczenia, a dla wybranego pomieszczenia także u góry karty harmonogramu.
 Zacznij od jednego pomieszczenia i przez kilka dni obserwuj jego zdarzenia, zanim włączysz
 następne.
 

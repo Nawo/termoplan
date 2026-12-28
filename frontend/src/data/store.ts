@@ -28,6 +28,13 @@ const SAVE_CODES: readonly string[] = [
   "invalid_schedule",
   "unknown_room",
 ];
+type ControlCode = "unauthorized" | "unknown_room" | "connection";
+
+export type ControlResult =
+  { readonly ok: true } | { readonly ok: false; readonly code: ControlCode };
+
+const CONTROL_CODES: readonly string[] = ["unauthorized", "unknown_room"];
+
 /** Keep the subscription this long after the last listener leaves. */
 export const LINGER_MS = 15_000;
 
@@ -73,6 +80,20 @@ export class TermoplanStore {
         ok: false,
         code: SAVE_CODES.includes(code) ? (code as SaveCode) : "connection",
         message,
+      };
+    }
+  }
+
+  /** Switch a room's control on or off; the room's next update carries the new state. */
+  async setControl(room: string, enabled: boolean): Promise<ControlResult> {
+    try {
+      await this.#connection.sendMessagePromise({ type: "termoplan/control/set", room, enabled });
+      return { ok: true };
+    } catch (err) {
+      const { code } = errorFields(err);
+      return {
+        ok: false,
+        code: CONTROL_CODES.includes(code) ? (code as ControlCode) : "connection",
       };
     }
   }

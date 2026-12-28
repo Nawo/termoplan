@@ -76,3 +76,16 @@ A review of 0.2.0b1 reproduced seven defects in tests; each now has a scenario i
 starts off, so a new installation sends nothing until a room is switched on, one room at a time.
 The room switches are the safeguard; the global option remains for observing the whole house.
 Existing installations keep their stored setting.
+
+## Revision for 1.1.0
+The schedule card shows the chosen room's **Control** switch under the room chips. The cards had
+no controls until now (decision 9 deferred a resume button); opening the device page to start or
+stop control was a detour from where people look after a room. The card sends
+`termoplan/control/set`, which has the same effect as the switch entity and is allowed only when
+both the plan-editing rule and Home Assistant's permission to control that entity allow it, so the
+card never allows more than the entity. `info.can_control` names the rooms; an integration that
+does not send it gets no switch in the card, so the API version stays 1 and plan editing keeps
+working between an update of the cards and the restart. The switch waits for the answer per room
+(focus stays on it), says what its state means, including that observation mode holds the
+commands, and a failure names the room. Switching to the state a room already has no longer logs
+an event or reconciles the room.

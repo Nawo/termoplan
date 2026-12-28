@@ -32,6 +32,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_info)
     websocket_api.async_register_command(hass, websocket_subscribe)
     websocket_api.async_register_command(hass, websocket_set_schedule)
+    websocket_api.async_register_command(hass, websocket_set_control)
     websocket_api.async_register_command(hass, websocket_events)
     websocket_api.async_register_command(hass, websocket_history)
 
@@ -101,6 +102,32 @@ def websocket_set_schedule(
         )
         return
     connection.send_result(msg["id"], {"rev": revision.rev})
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/control/set",
+        probatio.Required("room"): str,
+        probatio.Required("enabled"): bool,
+    }
+)
+@callback
+def websocket_set_control(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Switch a room's control on or off, like its Control switch entity.
+
+    Allowed when the user may edit plans and may control the room's switch entity.
+    """
+    hub = hass.data[DATA_HUB]
+    if msg["room"] not in hub.rooms:
+        connection.send_error(msg["id"], ERR_UNKNOWN_ROOM, f"Unknown room {msg['room']}")
+        return
+    if not hub.can_control(connection.user, msg["room"]):
+        connection.send_error(msg["id"], ERR_UNAUTHORIZED, "This user may not switch the control")
+        return
+    hub.async_set_control(msg["room"], enabled=msg["enabled"], user_id=connection.user.id)
+    connection.send_result(msg["id"], {"control": msg["enabled"]})
 
 
 @websocket_api.websocket_command(
@@ -180,4 +207,6 @@ def _info(hub: TermoplanHub, connection: websocket_api.ActiveConnection) -> dict
         **hub.config_dict(),
         "version": hub.version,
         "can_edit": hub.can_edit(connection.user),
+        # Rooms whose control this user may switch; absent from integrations before 1.1.0.
+        "can_control": [room for room in hub.rooms if hub.can_control(connection.user, room)],
     }

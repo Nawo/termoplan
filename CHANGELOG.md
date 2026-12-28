@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+Control from the schedule card.
+
+### Added
+- The schedule card has the chosen room's **Control** switch under the room chips, with a line
+  that says what it means (only watching, setting the devices, or held by observation mode).
+  It has the same effect as the room's switch entity and is allowed when the user may edit plans
+  and Home Assistant lets the user control that entity. The switch appears after Home Assistant
+  is restarted with this version.
+- WebSocket command `termoplan/control/set` and `can_control` in `termoplan/info`.
+
+### Changed
+- Switching control to the state a room already has no longer logs an event.
+- The cards' `package.json` declares the MIT licence, like the repository.
+
 ## [1.0.3] - 2026-12-19
 Fixes from the Home Assistant community store review.
 

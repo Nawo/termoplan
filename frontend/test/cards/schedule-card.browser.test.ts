@@ -27,6 +27,7 @@ const WEEK: Week = [DAY, DAY, DAY, DAY, DAY, DAY, DAY];
 
 const TWO_ROOMS = {
   ...INFO,
+  can_control: ["salon", "biuro"],
   rooms: [
     ...INFO.rooms,
     {
@@ -627,10 +628,133 @@ describe("details", () => {
   });
 });
 
+describe("control", () => {
+  const control = (root: ShadowRoot) => must(root.querySelector<HTMLButtonElement>(".ctl .switch"));
+  const hint = (root: ShadowRoot) => root.querySelector("#ctl-hint")?.textContent;
+  const controlCalls = (connection: FakeConnection) =>
+    connection.sent.filter((m) => m["type"] === "termoplan/control/set");
+  const chip = (root: ShadowRoot, name: string) =>
+    must(
+      [...root.querySelectorAll<HTMLButtonElement>(".rbtn")].find((b) =>
+        b.textContent.includes(name),
+      ),
+    );
+
+  it("switches the room's control from the card and shows what it means", async () => {
+    const { card, root, connection, toasts } = await mount({
+      info: { ...INFO, observation_only: false },
+    });
+    expect(control(root).getAttribute("aria-checked")).toBe("false");
+    expect(hint(root)).toBe("Termoplan tylko obserwuje to pomieszczenie.");
+
+    let answer: (value: unknown) => void = () => undefined;
+    connection.reply = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
+    control(root).click();
+    await settle(card);
+    // Waits for the answer: a second click sends nothing.
+    expect(control(root).getAttribute("aria-disabled")).toBe("true");
+    control(root).click();
+    await settle(card);
+    expect(controlCalls(connection)).toEqual([
+      { type: "termoplan/control/set", room: "salon", enabled: true },
+    ]);
+    // Home Assistant sends the room's new state before the answer.
+    connection.push?.({ type: "room", room: { ...roomMessage("salon", 3, WEEK), control: true } });
+    await settle(card);
+    answer({ control: true });
+    await settle(card);
+
+    expect(control(root).getAttribute("aria-disabled")).toBe("false");
+    expect(control(root).getAttribute("aria-checked")).toBe("true");
+    expect(hint(root)).toBe("Termoplan ustawia urządzenia w tym pomieszczeniu według planu.");
+    expect(toasts).toEqual([]);
+  });
+
+  it("keeps the keyboard focus on the switch, and switches from its label", async () => {
+    const { card, root, connection } = await mount();
+    control(root).focus();
+    control(root).click();
+    await settle(card);
+    expect(root.activeElement).toBe(control(root));
+
+    must(root.querySelector<HTMLLabelElement>(".ctl-label")).click();
+    await settle(card);
+    expect(controlCalls(connection)).toHaveLength(2);
+  });
+
+  it("follows the chosen room, and waits only for the room that was switched", async () => {
+    const { card, root, connection, toasts } = await mount({
+      info: TWO_ROOMS,
+      rooms: [{ ...roomMessage("salon", 3, WEEK), control: true }, roomMessage("biuro", 3, WEEK)],
+    });
+    expect(control(root).getAttribute("aria-checked")).toBe("true");
+    let fail: (reason: unknown) => void = () => undefined;
+    connection.reply = () =>
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      });
+    control(root).click();
+    await settle(card);
+
+    chip(root, "Biuro").click();
+    await settle(card);
+    expect(control(root).getAttribute("aria-checked")).toBe("false");
+    expect(control(root).getAttribute("aria-disabled")).toBe("false");
+    chip(root, "Salon").click();
+    await settle(card);
+    expect(control(root).getAttribute("aria-disabled")).toBe("true");
+
+    fail({ code: "unauthorized", message: "no" });
+    await settle(card);
+    expect(controlCalls(connection)).toEqual([
+      { type: "termoplan/control/set", room: "salon", enabled: false },
+    ]);
+    expect(toasts).toEqual([
+      "Salon: nie przełączono sterowania (brak uprawnień do sterowania tym pomieszczeniem)",
+    ]);
+  });
+
+  it("says control waits while the integration only observes", async () => {
+    const { root } = await mount({ rooms: [{ ...roomMessage("salon", 3, WEEK), control: true }] });
+    expect(hint(root)).toBe(
+      "Włączone, ale tryb obserwacji w ustawieniach integracji wstrzymuje polecenia.",
+    );
+  });
+
+  it("tells when the connection failed", async () => {
+    const { card, root, connection, toasts } = await mount();
+    connection.reply = () => haError(null);
+    control(root).click();
+    await settle(card);
+
+    expect(toasts).toEqual([
+      "Salon: nie przełączono sterowania (brak połączenia z Home Assistant; stan odświeży się po połączeniu)",
+    ]);
+    expect(control(root).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("is off limits to users without the permissions, and absent with older integrations", async () => {
+    const readOnly = await mount({ info: { ...INFO, can_edit: false } });
+    expect(control(readOnly.root).disabled).toBe(true);
+    const denied = await mount({ info: { ...INFO, can_control: [] } });
+    expect(control(denied.root).disabled).toBe(true);
+    expect(hint(denied.root)).toBe(
+      "Nie masz w Home Assistant uprawnień do sterowania tym pomieszczeniem.",
+    );
+    const newer = await mount({ info: { ...INFO, api_version: INFO.api_version + 1 } });
+    expect(control(newer.root).disabled).toBe(true);
+    const old = await mount({ info: { ...INFO, can_control: undefined } });
+    expect(old.root.querySelector(".ctl")).toBeNull();
+  });
+});
+
 describe("states", () => {
   it("is read-only for users who may not edit", async () => {
     const { root } = await mount({ info: { ...INFO, can_edit: false } });
-    expect(root.textContent).toContain("Plany mogą zmieniać tylko administratorzy.");
+    expect(root.textContent).toContain("Plany i sterowanie mogą zmieniać tylko administratorzy.");
     expect(root.querySelector(".b-copy")).toBeNull();
     expect(root.querySelector(".copy-open")).toBeNull();
     expect(root.querySelector(".b-points .box-head .btn")).toBeNull();
@@ -654,7 +778,7 @@ describe("states", () => {
   });
 
   it("asks for a restart after an update of the integration", async () => {
-    const { root } = await mount({ info: { ...INFO, api_version: 2 } });
+    const { root } = await mount({ info: { ...INFO, api_version: INFO.api_version + 1 } });
     expect(root.querySelector("[role=alert]")?.textContent).toContain(
       "Uruchom ponownie Home Assistant",
     );

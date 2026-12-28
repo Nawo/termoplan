@@ -23,6 +23,8 @@ const InfoSchema = v.object({
   observation_only: v.boolean(),
   edit_permission: v.picklist(["all_users", "admins"]),
   can_edit: v.boolean(),
+  /** Rooms whose control the user may switch; absent before 1.1.0 (no switch in the cards). */
+  can_control: v.optional(v.array(v.string())),
   time_zone: v.string(),
   outdoor_temperature: v.nullable(v.string()),
   rooms: v.array(RoomInfoSchema),

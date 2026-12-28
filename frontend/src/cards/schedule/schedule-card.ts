@@ -63,6 +63,8 @@ export class ScheduleCard extends LitElement {
   /** The day being dragged and the value range frozen at drag start. */
   @state() private drag: { day: Day; range: ValueRange } | null = null;
   @state() private now = Date.now();
+  /** Rooms with a control switch request on its way: their switch waits for the answer. */
+  @state() private controlPending: ReadonlySet<string> = new Set();
 
   #hass: HomeAssistant | undefined;
   #store: TermoplanStore | undefined;
@@ -205,6 +207,7 @@ export class ScheduleCard extends LitElement {
         rooms,
         room,
         this.#session(data, store),
+        { on: data.control, store },
       ),
     );
   }
@@ -223,6 +226,7 @@ export class ScheduleCard extends LitElement {
     rooms: readonly RoomInfo[],
     room: RoomInfo,
     session: EditSession,
+    control: { readonly on: boolean; readonly store: TermoplanStore },
   ) {
     const locale = hass.locale.language;
     const hour12 = uses12HourClock(hass.locale);
@@ -245,6 +249,7 @@ export class ScheduleCard extends LitElement {
           openDialog(this.renderRoot, "dialog.help");
         })}
       </div>
+      ${this.#controlRow(strings, info, room, control, readonly)}
       ${info.observation_only ? html`<div class="sub obs">${strings.editor.observation}</div>` : nothing}
       ${!info.can_edit ? html`<div class="notice">${strings.editor.read_only}</div>` : nothing}
       ${this.#conflictNotice(session, strings)}
@@ -727,6 +732,75 @@ export class ScheduleCard extends LitElement {
     };
   }
 
+  /**
+   * The room's Control switch, the same as its switch entity in Home Assistant. Integrations
+   * before 1.1.0 do not say who may switch it, and get no switch.
+   */
+  #controlRow(
+    strings: Strings,
+    info: Info,
+    room: RoomInfo,
+    { on, store }: { readonly on: boolean; readonly store: TermoplanStore },
+    readonly: boolean,
+  ): TemplateResult | typeof nothing {
+    if (info.can_control === undefined) {
+      return nothing;
+    }
+    const s = strings.editor;
+    const allowed = !readonly && info.can_control.includes(room.key);
+    const pending = this.controlPending.has(room.key);
+    const hint =
+      info.can_edit && !allowed
+        ? s.control_denied
+        : !on
+          ? s.control_off
+          : info.observation_only
+            ? s.control_paused
+            : s.control_on;
+    // While a request is pending the switch stays focusable (aria-disabled, not disabled), so
+    // keyboard focus is not lost; clicks are ignored until the answer.
+    return html`<div class="ctl">
+      <button
+        id="ctl-switch"
+        class="switch"
+        role="switch"
+        aria-checked=${on ? "true" : "false"}
+        aria-describedby="ctl-hint"
+        aria-disabled=${pending ? "true" : "false"}
+        aria-busy=${pending ? "true" : "false"}
+        ?disabled=${!allowed}
+        @click=${() => {
+          if (!pending) {
+            void this.#setControl(store, strings, room, !on);
+          }
+        }}
+      >
+        <span class="knob"></span>
+      </button>
+      <label class="ctl-label" for="ctl-switch">${s.control_label}</label>
+      <span id="ctl-hint" class="sub">${hint}</span>
+    </div>`;
+  }
+
+  async #setControl(
+    store: TermoplanStore,
+    strings: Strings,
+    room: RoomInfo,
+    enabled: boolean,
+  ): Promise<void> {
+    this.controlPending = new Set([...this.controlPending, room.key]);
+    const result = await store.setControl(room.key, enabled);
+    this.controlPending = new Set([...this.controlPending].filter((key) => key !== room.key));
+    if (!result.ok) {
+      this.#toast(
+        fill(strings.editor.control_failed, {
+          room: room.name,
+          reason: strings.editor.control_reasons[result.code],
+        }),
+      );
+    }
+  }
+
   #toast(message: string): void {
     this.dispatchEvent(
       new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true }),
@@ -756,6 +830,67 @@ export class ScheduleCard extends LitElement {
       }
       .obs {
         margin-top: -8px;
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+      }
+      .ctl-label {
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .ctl .sub {
+        flex-basis: 100%;
+      }
+      @container (min-width: 520px) {
+        .ctl .sub {
+          flex-basis: auto;
+        }
+      }
+      .switch {
+        position: relative;
+        flex: none;
+        width: 36px;
+        height: 20px;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        /* Off must stay visible on the card: muted, not the faint divider colour. */
+        background: var(--tp-muted);
+        cursor: pointer;
+        transition: background-color 0.15s;
+      }
+      /* A larger hit area than the 36 × 20 track. */
+      .switch::before {
+        content: "";
+        position: absolute;
+        inset: -6px -4px;
+      }
+      .switch[aria-disabled="true"] {
+        cursor: progress;
+      }
+      .switch[aria-checked="true"] {
+        background: var(--tp-accent);
+      }
+      .switch:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .switch .knob {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        transition: transform 0.15s;
+      }
+      .switch[aria-checked="true"] .knob {
+        transform: translateX(16px);
       }
       .save {
         /* A long error wraps instead of squeezing the room chips. */

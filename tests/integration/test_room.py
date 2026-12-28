@@ -224,6 +224,8 @@ async def test_control_switch_is_stored_and_logged(hass: HomeAssistant) -> None:
 
     await hass.services.async_call("switch", "turn_on", {"entity_id": CONTROL}, blocking=True)
     assert _value(hass, CONTROL) == "on"
+    # Turning on what is on changes nothing and logs nothing.
+    await hass.services.async_call("switch", "turn_on", {"entity_id": CONTROL}, blocking=True)
     await hass.services.async_call("switch", "turn_off", {"entity_id": CONTROL}, blocking=True)
 
     assert _value(hass, CONTROL) == "off"

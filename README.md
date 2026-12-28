@@ -56,8 +56,8 @@ everything needed to analyse a room, including how quickly each device confirmed
 ## Control
 Termoplan sets a room's thermostats only when **Observe only** is off (Configure → General
 settings; off by default) **and** the room's **Control** switch is on (off for every new room).
-Start with one room and watch its events
-for a few days before switching on the next.
+The switch is on the room's device and, for the room shown, at the top of the schedule card.
+Start with one room and watch its events for a few days before switching on the next.
 
 - At each change of the plan, every thermostat of the room gets the planned value, rounded to the
   device's step and kept within its limits. A device in `auto` (its own program) is switched to

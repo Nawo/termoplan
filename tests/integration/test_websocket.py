@@ -10,7 +10,7 @@ from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.termoplan.const import API_VERSION
 
-from .common import OPTIONS, START, VERSION, setup_termoplan, week, week_json
+from .common import OPTIONS, START, VERSION, events_of, setup_termoplan, week, week_json
 
 
 @pytest.mark.freeze_time(START)
@@ -157,6 +157,65 @@ async def test_any_user_edits_by_default(
     )
 
     assert (await user.receive_json())["result"] == {"rev": 1}
+
+
+async def test_set_control_switches_the_room_like_its_switch(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    hub = await setup_termoplan(hass)
+    client = await hass_ws_client(hass)
+    switch = "switch.salon_control"
+
+    await client.send_json_auto_id(
+        {"type": "termoplan/control/set", "room": "salon", "enabled": True}
+    )
+
+    assert (await client.receive_json())["result"] == {"control": True}
+    await hass.async_block_till_done()
+    assert hub.runtime.control("salon") is True
+    state = hass.states.get(switch)
+    assert state is not None
+    assert state.state == "on"
+    changes = events_of(hub, "control_changed")
+    assert [e["data"]["enabled"] for e in changes] == [True]
+    assert changes[0]["data"]["user_id"] is not None
+
+    # Asking again for the state it already has logs nothing.
+    await client.send_json_auto_id(
+        {"type": "termoplan/control/set", "room": "salon", "enabled": True}
+    )
+    assert (await client.receive_json())["result"] == {"control": True}
+    assert len(events_of(hub, "control_changed")) == 1
+
+
+@pytest.mark.parametrize("edit_permission", ["admins", "all_users"])
+async def test_set_control_rejects_unknown_rooms_and_users_who_may_not_control(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    edit_permission: str,
+) -> None:
+    # A read-only Home Assistant user may not control the switch entity, so not from the card
+    # either, even where every user may edit plans.
+    hub = await setup_termoplan(hass, {**OPTIONS, "edit_permission": edit_permission})
+    admin = await hass_ws_client(hass)
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+
+    await admin.send_json_auto_id({"type": "termoplan/info"})
+    assert (await admin.receive_json())["result"]["can_control"] == ["salon", "sypialnia"]
+    await user.send_json_auto_id({"type": "termoplan/info"})
+    assert (await user.receive_json())["result"]["can_control"] == []
+
+    await admin.send_json_auto_id(
+        {"type": "termoplan/control/set", "room": "attic", "enabled": True}
+    )
+    assert (await admin.receive_json())["error"]["code"] == "unknown_room"
+    await user.send_json_auto_id(
+        {"type": "termoplan/control/set", "room": "salon", "enabled": True}
+    )
+    assert (await user.receive_json())["error"]["code"] == "unauthorized"
+    assert hub.runtime.control("salon") is False
+    assert events_of(hub, "control_changed") == []
 
 
 @pytest.mark.freeze_time(START)

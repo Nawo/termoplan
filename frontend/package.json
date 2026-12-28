@@ -1,9 +1,9 @@
 {
   "name": "termoplan-cards",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "private": true,
   "description": "Dashboard cards for the Termoplan Home Assistant integration.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"

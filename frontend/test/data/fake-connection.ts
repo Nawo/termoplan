@@ -1,6 +1,6 @@
 import type { HassConnection } from "../../src/data/hass";
 import { dumpWeek, type Week } from "../../src/core/schedule";
-import { CARDS_VERSION } from "../../src/version";
+import { API_VERSION, CARDS_VERSION } from "../../src/version";
 
 export const DAY_A = [{ minute: 0, tenths: 180 }] as const;
 export const weekOf = (tenths: number): Week => {
@@ -9,11 +9,12 @@ export const weekOf = (tenths: number): Week => {
 };
 
 export const INFO = {
-  api_version: 1,
+  api_version: API_VERSION,
   version: CARDS_VERSION,
   observation_only: true,
   edit_permission: "all_users",
   can_edit: true,
+  can_control: ["salon"],
   time_zone: "Europe/Warsaw",
   outdoor_temperature: null,
   rooms: [
